@@ -35,9 +35,63 @@
     const tint = (hue % 51) - 25;                      // -25°..+25°
     if (Math.abs(tint) > 4) document.documentElement.style.filter = `hue-rotate(${tint}deg)`;
   }
+  // A visitor who arrives from a "try this" card (?try=scam|plan) came to do
+  // one thing: no montage, their box focused with the right prompt. The show
+  // only plays for fresh, intent-less arrivals.
+  const INTENTS = {
+    scam: { hint: 'Paste the message here',
+            value: '' },
+    plan: { hint: 'What\u2019s on your plate this week?',
+            value: 'Help me plan a calm week. I\u2019ve got ' },
+  };
+  const intent = INTENTS[new URLSearchParams(location.search).get('try')] || null;
+  function applyIntent() {
+    if (!intent) return;
+    let tries = 0;
+    (function seat() {  // demo_live builds the input after this script runs
+      const input = document.getElementById('demo-input');
+      if (!input) { if (++tries < 40) setTimeout(seat, 100); return; }
+      // Clear the attract reel off the stage: they came with a task.
+      try { if (window.VERA_REEL_STOP) window.VERA_REEL_STOP(); } catch {}
+      try { if (window.VERA_HUB) window.VERA_HUB.reset(); } catch {}
+      try { if (window.VERA_TRANSCRIPT_RESET) window.VERA_TRANSCRIPT_RESET(); } catch {}
+      try { speechSynthesis.cancel(); } catch {}
+      try { const el = window.VERA_AUDIO_EL; if (el && !el.paused) el.pause(); } catch {}
+      input.placeholder = intent.hint;
+      // Replies down? The scam visitor still leaves with the signs to look
+      // for: the show's scam card stays up, and the box says why.
+      if (intent === INTENTS.scam) {
+        const offline = () => {
+          try { if (window.VERA_HUB) window.VERA_HUB.show('guardian'); } catch {}
+          input.placeholder = 'Offline · try again soon';
+        };
+        if (window.VERA_LINK_OK === false) offline();
+        else window.addEventListener('vera-link', e => { if (e.detail === false) offline(); }, { once: true });
+      }
+      if (intent.value && !input.value) input.value = intent.value;
+      // The show (and its closing offer of the list) was skipped, so offer
+      // the founders list a moment after her first reply instead.
+      try {
+        const log = document.getElementById('transcript');
+        if (log && window.MutationObserver) {
+          const mo = new MutationObserver(() => {
+            if (!log.querySelector('.line.jarvis')) return;
+            mo.disconnect();
+            setTimeout(() => { try { window.VERA_INSTALL && window.VERA_INSTALL.offer(); } catch {} }, 4000);
+          });
+          mo.observe(log, { childList: true });
+        }
+      } catch {}
+      try { input.focus({ preventScroll: true }); } catch { input.focus(); }
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch {}
+    })();
+  }
   function finish(voice, fresh) {
+    if (intent) fresh = false;
     ENTRY.done = true; ENTRY.voice = voice; ENTRY.fresh = fresh;
-    try { sessionStorage.setItem('vera_entry', voice ? 'voice' : 'silent'); } catch {}
+    applyIntent();
+    // A task arrival skipped the gate; it must not decide the rest of the tab.
+    if (!intent) { try { sessionStorage.setItem('vera_entry', voice ? 'voice' : 'silent'); } catch {} }
     cbs.splice(0).forEach(cb => { try { cb(voice); } catch {} });
   }
 
@@ -73,7 +127,8 @@
   // but no gate tap either, so borrow the FIRST real tap for the blessing.
   let prior = null;
   try { prior = sessionStorage.getItem('vera_entry'); } catch {}
-  if (prior) {
+  // A task arrival (?try=scam, ?try=plan) came to type, not to choose: no gate.
+  if (prior || intent) {
     document.addEventListener('click', bless, { once: true, capture: true });
     finish(prior === 'voice', false);
     return;
@@ -100,14 +155,17 @@
       box-shadow: 0 0 34px rgba(63,217,255,0.25); }
     #vera-gate .g-voice:hover { background: rgba(63,217,255,0.14); }
     #vera-gate .g-hint { font-size: 12px; letter-spacing: 0.14em; line-height: 1.7;
-      color: rgba(127,184,204,0.65); max-width: 460px; }
-    #vera-gate .g-mute { background: none; border: none; color: rgba(127,184,204,0.5);
-      font-family: inherit; font-size: 11px; letter-spacing: 0.26em;
-      text-transform: uppercase; cursor: pointer; margin-top: 6px;
-      text-decoration: underline; text-underline-offset: 4px; }
-    #vera-gate .g-cap { font-size: 10px; letter-spacing: 0.2em; line-height: 1.8;
-      text-transform: uppercase; color: rgba(127,184,204,0.45);
+      color: rgba(159,195,210,0.9); max-width: 460px; }
+    #vera-gate .g-mute { background: none; border: 1px solid rgba(127,184,204,0.45);
+      border-radius: 6px; color: #b8d3de; min-height: 44px; padding: 10px 22px;
+      font-family: inherit; font-size: 13px; letter-spacing: 0.22em;
+      text-transform: uppercase; cursor: pointer; margin-top: 2px; }
+    #vera-gate .g-mute:hover { border-color: #3fd9ff; color: #3fd9ff; }
+    #vera-gate .g-cap { font-size: 11px; letter-spacing: 0.16em; line-height: 1.8;
+      text-transform: uppercase; color: rgba(159,195,210,0.78);
       max-width: 500px; margin-top: 10px; }
+    @media (prefers-reduced-motion: reduce) {
+      #vera-gate .g-title, #vera-gate .g-voice { animation: none; } }
     @keyframes g-pulse { 0%, 100% { filter: brightness(0.92); }
       50% { filter: brightness(1.15); } }
     @media (max-width: 640px) {
@@ -125,13 +183,13 @@
     : 'Sound on — tap the mic any time to speak with her.';
   gate.innerHTML = `
     <div class="g-title">DEMO MODE</div>
-    <div class="g-sub">She speaks — and she listens</div>
+    <div class="g-sub">${intent ? 'Ready when you are' : 'She speaks — and she listens'}</div>
     <button class="g-voice" type="button">🔊 Enter with voice</button>
     <div class="g-hint">${how}<br>
-      Your browser asks for the microphone once — then the show runs itself.</div>
-    <button class="g-mute" type="button">enter muted</button>
-    <div class="g-cap">Public working model — capabilities deliberately limited.<br>
-      The production system runs privately, with full tools and memory.</div>`;
+      ${intent ? 'Your browser asks for the microphone once.' : 'Your browser asks for the microphone once — then a short show runs itself.'}</div>
+    <button class="g-mute" type="button">⌨ Type instead</button>
+    <div class="g-cap">This is the free demo, with no sign-up.<br>
+      The full VERA lives on your Windows PC.</div>`;
   document.body.appendChild(gate);
   if (window.VERA_SEED) {  // returning Seed-holder: she remembers (textContent — never markup)
     // Pronoun/placeholder "names" (a mis-answered interview) read as broken —
@@ -139,8 +197,8 @@
     const n = String(window.VERA_SEED.name || '').trim();
     const bad = /^(you|me|user|friend|human|sir|madam|vera|anon|anonymous|nobody)$/i.test(n);
     gate.querySelector('.g-sub').textContent = bad || !n
-      ? 'Welcome back — she remembers'
-      : 'Welcome back, ' + n + ' — she remembers';
+      ? 'Welcome back'
+      : 'Welcome back, ' + n;
   }
 
   function close(voice) {
@@ -159,4 +217,26 @@
   }
   gate.querySelector('.g-voice').onclick = () => close(true);
   gate.querySelector('.g-mute').onclick = () => close(false);
+  // Keyboard: the gate is a dialog. Focus starts on the voice choice, Esc
+  // means "Type instead", and a typist lands in the message box.
+  gate.setAttribute('role', 'dialog');
+  gate.setAttribute('aria-modal', 'true');
+  gate.setAttribute('aria-label', 'Start the VERA demo');
+  gate.querySelector('.g-voice').focus({ preventScroll: true });
+  const typeIn = () => {
+    const box = document.getElementById('demo-input');
+    if (box) box.focus({ preventScroll: true });
+  };
+  gate.querySelector('.g-mute').addEventListener('click', () => setTimeout(typeIn, 560));
+  const onKey = (e) => {
+    if (!gate.isConnected) { document.removeEventListener('keydown', onKey, true); return; }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(false); setTimeout(typeIn, 560); }
+    else if (e.key === 'Tab') {  // keep Tab inside the two choices
+      const b = [...gate.querySelectorAll('button')];
+      const i = b.indexOf(document.activeElement);
+      e.preventDefault();
+      b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus();
+    }
+  };
+  document.addEventListener('keydown', onKey, true);
 })();

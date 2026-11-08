@@ -2,9 +2,30 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>V.E.R.A. — Adventure Mode</title>
+<title>Adventure mode · VERA tells you a story</title>
+<meta name="description" content="Play a story with VERA: she narrates in her own voice and your choices steer the tale. Free in your browser, no sign-up.">
+<link rel="canonical" href="https://veraisreal.com/adventure.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Adventure mode · VERA tells you a story">
+<meta property="og:description" content="She narrates in her own voice, and you decide what happens. Free in your browser.">
+<meta property="og:url" content="https://veraisreal.com/adventure.html">
+<meta property="og:image" content="https://veraisreal.com/assets/og/og-home.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 400 500; font-display: swap;
+  src: url(assets/fonts/rajdhani-500-latin.woff2) format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 600 700; font-display: swap;
+  src: url(assets/fonts/rajdhani-600-latin.woff2) format("woff2"); }
+</style>
+<style>
+@font-face { font-family: "Newsreader"; font-style: normal; font-weight: 300 450; font-display: swap;
+  src: url(assets/fonts/newsreader-roman-latin.woff2) format("woff2"); }
+@font-face { font-family: "Newsreader"; font-style: italic; font-weight: 300 450; font-display: swap;
+  src: url(assets/fonts/newsreader-italic-latin.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-style: normal; font-weight: 300 700; font-display: swap;
+  src: url(assets/fonts/hanken-grotesk-latin.woff2) format("woff2"); }
+</style>
 <meta name="theme-color" content="#02060c">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <script src="demo_config.js"></script>
@@ -17,27 +38,41 @@
   .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%;
     background: rgba(190,235,255,0.5); animation: tw 3.4s ease-in-out infinite; }
   @keyframes tw { 50% { opacity: 0.15; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    max-width: 720px; margin: 0 auto 18px; }
+  .brand { color: #ede8df; text-decoration: none; font-weight: 600; font-size: 15px;
+    letter-spacing: 0.3em; display: inline-flex; align-items: center; gap: 12px; }
+  #new-tale { display: none; background: none; border: 1px solid rgba(127,184,204,0.35);
+    border-radius: 999px; color: #9fc3d2; font-family: inherit; font-size: 12px;
+    letter-spacing: 0.16em; text-transform: uppercase; padding: 6px 14px; cursor: pointer; }
   header { text-align: center; margin-bottom: 20px; }
-  header h1 { color: #3fd9ff; letter-spacing: 0.3em; font-size: 20px;
-    text-shadow: 0 0 22px rgba(63,217,255,0.5); }
-  header .sub { font-size: 10px; letter-spacing: 0.28em; text-transform: uppercase;
-    color: rgba(127,184,204,0.55); margin-top: 6px; }
-  #menu { max-width: 560px; margin: 8vh auto 0; text-align: center; }
-  #menu p { font-size: 16px; line-height: 1.7; color: #9fc3d2; margin-bottom: 26px; }
-  .btn { display: inline-block; background: rgba(8,22,34,0.9);
-    border: 1px solid rgba(63,217,255,0.55); border-radius: 6px; color: #3fd9ff;
-    font-family: inherit; font-size: 14px; letter-spacing: 0.24em;
-    text-transform: uppercase; padding: 14px 26px; cursor: pointer; margin: 6px; }
-  .btn:hover { background: rgba(63,217,255,0.12); }
-  .btn.dim { border-color: rgba(127,184,204,0.3); color: rgba(127,184,204,0.7);
-    font-size: 11px; padding: 9px 16px; }
+  header h1 { font-family: 'Newsreader', Georgia, serif; font-weight: 350;
+    font-size: clamp(34px, 7vw, 52px); color: #ede8df; letter-spacing: -0.01em; }
+  header h1 em { font-style: italic; color: #7fdbea; }
+  header .sub { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 15px;
+    color: rgba(237,232,223,0.72); margin-top: 8px; }
+  #menu { max-width: 560px; margin: 6vh auto 0; text-align: center; }
+  #menu p { font-family: 'Hanken Grotesk', system-ui, sans-serif; font-size: 17px;
+    line-height: 1.7; color: rgba(237,232,223,0.78); margin-bottom: 26px; }
+  #menu .small { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: rgba(159,195,210,0.7); margin: 22px 0 0; }
+  .btn { display: inline-block; background: #7fdbea; border: 1px solid #7fdbea;
+    border-radius: 999px; color: #04131a; font-family: 'Hanken Grotesk', system-ui, sans-serif;
+    font-weight: 600; font-size: 16px; padding: 13px 26px; cursor: pointer; margin: 6px;
+    text-decoration: none; }
+  .btn.dim { background: none; border-color: rgba(127,184,204,0.35); color: #9fc3d2;
+    font-size: 14px; font-weight: 500; padding: 9px 18px; }
   #table { display: none; max-width: 720px; margin: 0 auto; }
   #story { display: flex; flex-direction: column; gap: 14px; }
-  #story .dm { font-size: 16.5px; line-height: 1.75; color: #e6f2f8;
-    border-left: 2px solid rgba(63,217,255,0.45); padding-left: 14px; }
+  #story p { scroll-margin-bottom: 150px; scroll-margin-top: 16px; }
+  #weaving { scroll-margin-bottom: 150px; }
+  #story .dm { font-family: 'Newsreader', Georgia, serif; font-size: 19px; line-height: 1.7;
+    color: #ede8df; white-space: pre-line;
+    border-left: 2px solid rgba(127,219,234,0.45); padding-left: 14px; }
   #story .dm::before { content: '✦ '; color: rgba(63,217,255,0.7); }
-  #story .you { font-size: 15px; line-height: 1.6; color: #7fb8cc;
-    font-style: italic; padding-left: 14px; }
+  #story .you { font-family: 'Newsreader', Georgia, serif; font-size: 17px; line-height: 1.6;
+    color: #aeeaf3; font-style: italic; padding-left: 14px; }
   #weaving { display: none; font-size: 11px; letter-spacing: 0.3em;
     text-transform: uppercase; color: rgba(63,217,255,0.6); padding: 14px;
     animation: tw 1.4s ease-in-out infinite; }
@@ -45,24 +80,39 @@
     display: none; gap: 8px; width: min(720px, calc(100vw - 20px));
     background: rgba(6,16,26,0.96); border: 1px solid rgba(63,217,255,0.4);
     border-radius: 6px; padding: 8px; z-index: 5; }
+  #bar:focus-within { border-color: #7fdbea; box-shadow: 0 0 0 2px rgba(127,219,234,0.35); }
   #bar input { flex: 1; min-width: 0; background: none; border: none; outline: none;
-    color: #eaf6fb; font-family: inherit; font-size: 15px; }
+    color: #eaf6fb; font-family: inherit; font-size: 16px; }
   #bar button { background: none; border: 1px solid rgba(63,217,255,0.45);
     border-radius: 4px; color: #3fd9ff; font-family: inherit; font-size: 12px;
     letter-spacing: 0.14em; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
-  #bar button:hover { background: rgba(63,217,255,0.12); }
-  footer { position: fixed; left: 0; right: 0; bottom: 74px; text-align: center;
-    font-size: 9.5px; letter-spacing: 0.22em; text-transform: uppercase;
-    color: rgba(127,184,204,0.35); pointer-events: none; }
+  @media (hover: hover) {
+    .btn:hover { background: #a3e8f2; }
+    .btn.dim:hover { background: rgba(127,219,234,0.1); }
+    #bar button:hover { background: rgba(63,217,255,0.12); }
+  }
+  .outage-links a { color: #7fdbea; }
+  @media (max-width: 520px) {
+    #bar { flex-wrap: wrap; }
+    #bar input { flex: 1 1 100%; padding: 4px 2px 6px; }
+    #bar button { flex: 1 1 auto; min-height: 40px; }
+    #new-tale { padding: 10px 16px; min-height: 40px; }
+    body { padding-bottom: 136px; }
+  }
 </style>
 </head>
 <body>
-<div class="stars" id="stars"></div>
+<div class="stars" id="stars" aria-hidden="true"></div>
+<div class="top">
+  <a class="brand" href="index.html" aria-label="V.E.R.A.™ home"><svg aria-hidden="true" viewBox="0 0 24 24" width="26" height="26" style="color:#7fdbea;flex:none"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M8.62 5.25A8 8 0 1 1 4.75 9.12"/><path fill="currentColor" d="M6.34 3.7l.78 2.36 2.36.78-2.36.78-.78 2.36-.78-2.36-2.36-.78 2.36-.78z"/></svg><span>V.E.R.A.<sup style="font-size:.55em;letter-spacing:0">™</sup></span></a>
+  <button id="new-tale" type="button">New tale</button>
+</div>
 <header>
-  <h1>ADVENTURE MODE</h1>
-  <div class="sub">V.E.R.A. is your Dungeon Master · demo — full campaigns live in the app</div>
+  <h1>Adventure <em>mode</em></h1>
+  <div class="sub">VERA is your storyteller · free in your browser</div>
 </header>
 
+<main>
 <div id="menu">
   <p>One player or a whole party passing the phone. She narrates in her own
   voice, your choices steer the tale, and the campaign waits in this browser
@@ -70,21 +120,22 @@
   <button class="btn" id="new-btn">◈ New adventure</button>
   <button class="btn" id="resume-btn" style="display:none">◈ Continue the tale</button>
   <div style="margin-top:18px">
-    <a class="btn dim" href="index.html">← the foyer</a>
-    <button class="btn dim" id="sound-btn" type="button">🔊 voice on</button>
+    <a class="btn dim" href="index.html">← veraisreal.com</a>
   </div>
+  <p class="small">A story between you and her · kept PG-13 · she trusts your dice</p>
 </div>
 
 <div id="table">
-  <div id="story"></div>
-  <div id="weaving">the dungeon master is weaving…</div>
+  <div id="story" role="log" aria-live="polite" aria-label="The story"></div>
+  <div id="weaving" role="status">VERA is weaving the next scene…</div>
 </div>
-<footer>a story between you and her · pg-13 · she trusts your dice</footer>
+</main>
 <div id="bar">
-  <input id="say" maxlength="300" placeholder="What do you do?">
+  <input id="say" maxlength="300" placeholder="What do you do?" aria-label="What do you do?">
   <button id="send-btn" type="button">SEND</button>
   <button id="roll-btn" type="button" title="An honest d20 — the page rolls it">🎲 d20</button>
-  <button id="tale-btn" type="button" title="Download the story so far">📜</button>
+  <button id="sound-btn" type="button" aria-pressed="true" aria-label="Her voice" title="Her voice on or off">🔊</button>
+  <button id="tale-btn" type="button" title="Download the story so far" aria-label="Download the story so far" style="display:none">📜</button>
 </div>
 
 <script>
@@ -113,17 +164,28 @@
   var bar = document.getElementById('bar');
   var input = document.getElementById('say');
 
+  var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var seedName = '';
   try {
     var seed = JSON.parse(localStorage.getItem('vera_brain_v1') || 'null');
     if (seed && seed.name) seedName = seed.name;
   } catch (e) {}
 
+  // iOS only lets an element speak later if it played inside a tap, and it
+  // ignores volume: play a muted clip now, pause it, unmute.
   function bless() {
-    if (audioEl) return;
-    audioEl = new Audio();
-    audioEl.playsInline = true;
-    audioEl.setAttribute('playsinline', '');
+    if (!audioEl) {
+      audioEl = new Audio();
+      audioEl.playsInline = true;
+      audioEl.setAttribute('playsinline', '');
+    }
+    audioEl.pause();  // a new tale silences the old one; still inside the tap
+    try {
+      audioEl.muted = true;
+      audioEl.src = 'voice/wake.mp3';
+      audioEl.play().then(function () { audioEl.pause(); audioEl.muted = false; audioEl.currentTime = 0; })
+        .catch(function () { audioEl.muted = false; });
+    } catch (e) { audioEl.muted = false; }
   }
   function speakable(t) {
     t = String(t);
@@ -134,14 +196,16 @@
     var sp = cut.lastIndexOf(' ');
     return sp > 400 ? cut.slice(0, sp) : cut;
   }
+  var gen = 0;  // bumps on every new tale so a late line from the old one never plays
   function say(text) {
     if (!soundOn || !API || !audioEl) return;
+    var g = gen;
     fetch(API + '/speak', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ text: speakable(text) })
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d.audio || !soundOn) return;
+      if (!d.audio || !soundOn || g !== gen) return;
       var mime = d.audio.indexOf('UklGR') === 0 ? 'audio/wav' : 'audio/mpeg';
       audioEl.src = 'data:' + mime + ';base64,' + d.audio;
       audioEl.play().catch(function () {});
@@ -153,45 +217,112 @@
     p.className = who;
     p.textContent = who === 'you' ? '— ' + text : text;
     story.appendChild(p);
-    p.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    // A long scene is read from its top, not landed on at its last line.
+    var tall = who === 'dm' && p.offsetHeight > innerHeight - 220;
+    p.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: tall ? 'start' : 'end' });
+    return p;
   }
 
+  // The first entry is the hidden opening; when an outage merged the
+  // player's first words into it, those words are theirs to see again.
+  var FIRST = ' The player’s first words: ';
+  var RECAP = '(Recap the story so far';
+  var OPEN = 'Begin a brand new adventure.';
+  function shown(j) {
+    var c = history[j].content;
+    if (history[j].role === 'user' && c.indexOf(RECAP) === 0) return null;  // hidden ask
+    if (history[j].role !== 'user' || c.indexOf(OPEN) !== 0) return c;
+    var at = c.indexOf(FIRST);
+    return at < 0 ? null : c.slice(at + FIRST.length);
+  }
   function save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ history: history.slice(-40), at: Date.now() }));
+      // Keep the whole tale (bounded): the opening and early scenes matter.
+      var keep = history.length > 240 ? history.slice(0, 4).concat(history.slice(-236)) : history;
+      localStorage.setItem(KEY, JSON.stringify({ history: keep, at: Date.now() }));
     } catch (e) {}
   }
 
+  // Two misses in a row is an outage, not a hiccup: say so once, plainly,
+  // and say the tale is safe, instead of asking for retries forever.
+  var fails = 0;
+  var told = false;
+  var opening = '';
+  // A failed turn is table talk, not canon: the player's words go back in
+  // the box (not left on screen as if heard), and the line leaves context.
+  // Repeated outage notes are not stacked: after the full line, only the
+  // placeholder says so.
+  var STILL = 'Still can’t reach the realm. Try again in a little while.';
+  var stillEl = null;
+  var toldEl = null;  // the full outage line; table talk, cleared once she answers
+  function miss(mine, text, line, fromBox) {
+    history.pop();
+    if (mine) { mine.remove(); if (fromBox && !input.value) input.value = text; }
+    if (stillEl) { stillEl.remove(); stillEl = null; }
+    var el = add('dm', line);
+    if (line === STILL) stillEl = el;  // one note, always at the bottom
+    else if (told && line.indexOf('I can’t reach the realm') === 0) {
+      // The full outage line once gets somewhere to go meanwhile.
+      toldEl = el;
+      var go = document.createElement('span');
+      go.className = 'outage-links';
+      go.innerHTML = ' <a href="index.html#hear">Hear her voice</a> · <a href="download.html#join">Join the founders list</a>';
+      el.appendChild(go);
+    }
+  }
+  function offlineLine() {
+    // Say it fully once; after that only the placeholder speaks.
+    if (told) return STILL;
+    told = true;
+    var started = history.some(function (m) { return m.role === 'assistant'; });
+    return 'I can’t reach the realm just now, and it isn’t you.' + (started
+      ? ' Your tale is saved in this browser; come back in a little while and we carry on from here.'
+      : ' Come back in a little while and we’ll begin.');
+  }
   function sendTurn(text, hidden) {
     text = (text || '').trim();
     if (!text || busy) return;
     busy = true;
-    if (!hidden) { add('you', text); }
-    input.value = '';
-    history.push({ role: 'user', content: text });
+    var mine = hidden ? null : add('you', text);
+    // Only what came from the box leaves it: a d20 roll keeps their draft.
+    var fromBox = !hidden && input.value.trim() === text;
+    if (fromBox) input.value = '';
+    // An opening that never landed (an outage at "New adventure") rides
+    // along with the player's first line, so she still sets the scene.
+    var sent = text;
+    if (!hidden && opening && !history.some(function (m) { return m.role === 'assistant'; }))
+      sent = opening + FIRST + text;
+    history.push({ role: 'user', content: sent });
     weaving.style.display = 'block';
+    weaving.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'end' });
     fetch(API, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ messages: history.slice(-16), mode: 'dm' })
+      // She keeps the hero: the opening exchange plus the latest scenes.
+      // The relay keeps the last 12 messages, so stay at 11: the opening
+      // exchange (4, starting with the player) plus the latest 7, alternating.
+      body: JSON.stringify({ messages: history.length > 11
+        ? history.slice(0, 4).concat(history.slice(-7)) : history, mode: 'dm' })
     }).then(function (r) { return r.json(); }).then(function (d) {
       if (!d || !d.reply) {
         // Errors are table talk, not canon: never written into the story's
         // history, and the player's line is unwound so a retry works clean.
-        add('dm', d && d.error === 'rate_limited'
+        miss(mine, text, d && d.error === 'rate_limited'
           ? 'The realm needs to rest — my public allowance is spent for now. Return later and we resume exactly here.'
-          : 'The mists swallow your words — the uplink hiccuped. Try that again.');
-        history.pop();
+          : (++fails >= 2 || hidden ? offlineLine() : 'The mists swallow your words — the uplink hiccuped. Try that again.'), fromBox);
         return;
       }
+      fails = 0; told = false; opening = '';
+      tale.style.display = '';
+      if (stillEl) { stillEl.remove(); stillEl = null; }
+      if (toldEl) { toldEl.remove(); toldEl = null; }
       var reply = d.reply;
       history.push({ role: 'assistant', content: reply });
       add('dm', reply);
       save();
       say(reply);
     }).catch(function () {
-      add('dm', 'The connection to the realm flickered. Say that once more.');
-      history.pop();
+      miss(mine, text, ++fails >= 2 || hidden ? offlineLine() : 'The connection to the realm flickered. Say that once more.', fromBox);
     }).finally(function () {
       weaving.style.display = 'none';
       busy = false;
@@ -203,17 +334,26 @@
     menu.style.display = 'none';
     table.style.display = 'block';
     bar.style.display = 'flex';
+    newTale.style.display = 'inline-block';
     input.focus();
   }
 
+  var newTale = document.getElementById('new-tale');
+  newTale.onclick = function () {
+    if (busy) return;
+    if (history.length && !confirm('Start a new tale? This one will be replaced.')) return;
+    document.getElementById('new-btn').onclick();
+  };
   document.getElementById('new-btn').onclick = function () {
+    gen++;
     bless();
     try { localStorage.removeItem(KEY); } catch (e) {}
     history = [];
     story.replaceChildren();
     toTable();
-    sendTurn('Begin a brand new adventure.' + (seedName ? " The player's name is " + seedName + '.' : '') +
-      ' Ask one question about my hero, offer three flavors of adventure, then start us at a hook.', true);
+    opening = 'Begin a brand new adventure.' + (seedName ? " The player's name is " + seedName + '.' : '') +
+      ' Ask one question about my hero, offer three flavors of adventure, then start us at a hook.';
+    sendTurn(opening, true);
   };
 
   var saved = null;
@@ -224,10 +364,11 @@
     rbtn.onclick = function () {
       bless();
       history = saved.history;
+      tale.style.display = '';
       story.replaceChildren();
       for (var j = 0; j < history.length; j++) {
-        if (j === 0) continue;
-        add(history[j].role === 'user' ? 'you' : 'dm', history[j].content);
+        var t = shown(j);
+        if (t !== null) add(history[j].role === 'user' ? 'you' : 'dm', t);
       }
       toTable();
       sendTurn('(Recap the story so far in three short sentences, in character, then ask what I do next.)', true);
@@ -242,11 +383,12 @@
     sendTurn('I roll the d20… it lands on ' + n + '.');
   };
 
-  document.getElementById('tale-btn').onclick = function () {
+  var tale = document.getElementById('tale-btn');
+  tale.onclick = function () {
     var lines = [];
     for (var k = 0; k < history.length; k++) {
-      if (k === 0) continue;
-      lines.push((history[k].role === 'user' ? 'YOU: ' : 'DM:  ') + history[k].content);
+      var t = shown(k);
+      if (t !== null) lines.push((history[k].role === 'user' ? 'YOU:  ' : 'VERA: ') + t);
     }
     var blob = new Blob([lines.join('\n\n')], { type: 'text/plain' });
     var a = document.createElement('a');
@@ -258,7 +400,8 @@
 
   document.getElementById('sound-btn').onclick = function () {
     soundOn = !soundOn;
-    this.textContent = soundOn ? '🔊 voice on' : '🔇 voice off';
+    this.textContent = soundOn ? '🔊' : '🔇';
+    this.setAttribute('aria-pressed', String(soundOn));
     if (!soundOn && audioEl) { try { audioEl.pause(); } catch (e) {} }
   };
 })();

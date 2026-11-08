@@ -32,12 +32,21 @@
       const label = btn.querySelector('span:last-child');
       if (label) label.textContent = open ? 'Close' : 'Menu';
       sheet.inert = !open;
+      // A modal sheet: what's behind it leaves the reading order while open.
+      $$('main, footer').forEach((el) => { el.inert = open; });
       if (open) sheet.focus({ preventScroll: true });
     };
     btn.addEventListener('click', () => set(btn.getAttribute('aria-expanded') !== 'true'));
     sheet.addEventListener('click', (e) => { if (e.target.closest('a')) set(false); });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && root.classList.contains('menu-open')) { set(false); btn.focus(); }
+      if (!root.classList.contains('menu-open')) return;
+      if (e.key === 'Escape') { set(false); btn.focus(); return; }
+      if (e.key === 'Tab') {  // Tab cycles the sheet's links and the Close button
+        const stops = [...sheet.querySelectorAll('a[href], button'), btn];
+        const i = stops.indexOf(document.activeElement);
+        e.preventDefault();
+        stops[(i < 0 ? 0 : i + (e.shiftKey ? stops.length - 1 : 1)) % stops.length].focus();
+      }
     });
     window.matchMedia('(min-width: 901px)').addEventListener('change', (m) => { if (m.matches) set(false); });
   }
@@ -483,10 +492,23 @@
       const endpoint = form.dataset.endpoint;
       if (!input || !btn || !status || !endpoint) return;
       const label = btn.textContent;
-      const say = (msg, tone) => { status.textContent = msg; status.dataset.tone = tone || ''; };
+      const MAIL = 'vera@veraisreal.com';
+      const say = (msg, tone) => {
+        // The fallback address is a real link, so a phone can tap it.
+        const at = msg.indexOf(MAIL);
+        if (at < 0) status.textContent = msg;
+        else {
+          const a = document.createElement('a');
+          a.href = 'mailto:' + MAIL + '?subject=Founders%20list'; a.textContent = MAIL;
+          status.replaceChildren(msg.slice(0, at), a, msg.slice(at + MAIL.length));
+        }
+        status.dataset.tone = tone || '';
+      };
       let joined = false;
-      try { joined = localStorage.getItem('vera.joined') === '1'; } catch (e) { /* storage blocked */ }
-      if (joined) { form.classList.add('is-done'); say('You’re on the founders list. We’ll email you when there’s news.', 'ok'); }
+      try { joined = localStorage.getItem('vera.joined') === '1' || !!localStorage.getItem('vera_joined'); } catch (e) { /* storage blocked */ }
+      const heading = form.querySelector('.waitlist__label');
+      const markDone = () => { form.classList.add('is-done'); if (heading) heading.textContent = 'The founders list'; };
+      if (joined) { markDone(); say('You’re on the founders list. We’ll email you when there’s news.', 'ok'); }
 
       input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); if (status.dataset.tone === 'err') say(''); });
       form.addEventListener('submit', async (e) => {
@@ -515,7 +537,7 @@
             signal: ctrl ? ctrl.signal : undefined,
           });
           if (res.ok) {
-            form.classList.add('is-done');
+            markDone();
             say('You’re on the founders list. We’ll email you when there’s news.', 'ok');
             try { localStorage.setItem('vera.joined', '1'); } catch (err) { /* storage blocked */ }
           } else if (res.status === 400) {
@@ -527,7 +549,7 @@
             say('We couldn’t save that just now. Try again, or email vera@veraisreal.com.', 'err');
           }
         } catch (err) {
-          say('That took too long. Check your connection and try again.', 'err');
+          say('We couldn’t reach the list just now. Try again in a minute, or email vera@veraisreal.com.', 'err');
         } finally {
           clearTimeout(timer);
           btn.disabled = false;

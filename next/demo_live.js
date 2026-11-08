@@ -434,7 +434,7 @@
   let lastInputVoice = false;  // voice questions earn a hands-free follow-up window
   let summoning = false;       // a 'Yes?' summon ack holds the floor — no other path may open an ear under it
   let tookOver = false;
-  let walkCancelled = false;  // engagement retires the scripted walk to the map (walkTo) — set by send/captures/glance/eye/mute/summon, never cleared
+  let walkCancelled = false;  // engagement by any modality — set by send/captures/glance/eye/mute/summon, never cleared (the scripted walk to the map it once retired is gone)
   function takeover() {
     // A visitor stepped up: stop the attract reel, clear the stage, theirs now.
     if (tookOver) return;
@@ -477,7 +477,7 @@
     // explicit 🔇 is a preference, and one typed message must not undo it.
     if (!soundOn && !userMuted) { soundOn = true; soundBtn.textContent = '🔊 SOUND'; }
     if (!API) {
-      const line = "The live brain isn't connected on this deployment yet — you're watching the rehearsal. Do try the Brain Map, though: that part is fully live, and I build yours as we talk.";
+      const line = "The live brain isn't connected on this deployment yet — you're watching the rehearsal.";
       setMode('speaking'); addLine('jarvis', line);
       if (soundOn) speakAloud(line, () => setMode('idle'));
       else setMode('idle');
@@ -1491,120 +1491,53 @@
     });
   }
 
-  // The walk to the map is CANCELLABLE — the montage's own busy guard,
-  // carried through the walk line itself. tour()/handoff() hand go/grow
-  // to a spoken line's onDone, and that onDone fires from places
-  // engagement owns: a barge-in's stopAudio flushes it instantly,
-  // speakAloud's watchdog fires it late, a typed send lets it land under
-  // a live turn — each one navigating away with the visitor's in-flight
-  // question and reply. Engagement by ANY modality (a send, a claimed
-  // ear, a glance, a queued message) stands the navigation down; the
-  // visible map link stays as the door for a visitor who took the floor.
-  function walkTo(url) {
-    if (walkCancelled || busy || earOpen || recording || pendingSend.length) return;
-    location.href = url;
-  }
-
-  // Entry gate: one click = sound on + wake armed. Strangers get GUIDED:
-  // no Seed yet → she walks them to the live profile creation herself. The
-  // demo never depends on anyone discovering the Brain Map link.
+  // Entry gate: one click = sound on + wake armed. First contact (and a
+  // returning Seed-holder) gets the show, then the floor is theirs right
+  // here — the demo has no second page. The scripted walk to the Brain Map
+  // retired 2026-10-30 (the owner: people don't need to see it); the show's own
+  // "Let's get started." is the handoff, and the ear arms after it.
   if (window.VERA_ENTRY) window.VERA_ENTRY.onDone(voice => {
     if (voice && !soundOn) { soundOn = true; soundBtn.textContent = '🔊 SOUND'; }
-    if (!window.VERA_SEED && window.VERA_ENTRY.fresh) {
-      takeover();  // the reel yields — introductions come first
-      const go = () => walkTo('map.html?demo=1&go=1');
-      // The walk line answers to the same doctrine as every reply path: a
-      // 🔇 mid-montage set walkCancelled, and a full-voice invitation over
-      // that explicit mute — promising a walk walkTo will refuse — is
-      // doubly wrong. Cancelled: skip entirely, the visible map link is
-      // the door. Muted-but-walking: keep the promise silently.
-      const tour = () => {
-        if (walkCancelled) return;
-        if (soundOn) speakAloud("First, let's get acquainted — introduce yourself, and watch me grow your second brain, live.", go);
-        else go();
-      };
-      if (voice && window.VERA_BOOT) {
-        // FIRST CONTACT: the show plays BEFORE the interview — most visitors
-        // come exactly once, and the best 30 seconds must not wait for a
-        // second visit. The drop primes the ask: she shows, then builds YOURS.
-        // Mic permission negotiated here too, so the interview page never
-        // has to interrupt with its own prompt. PRIVATE warm, released the
-        // moment it's granted: a HELD stream flips iOS into the phone-call
-        // session and the whole show would play earpiece-quiet. Permission
-        // persists after the grant — that's all the map page needs.
-        const micReady = canRecord
-          ? navigator.mediaDevices.getUserMedia({ audio: true })
-              .then(s => { s.getTracks().forEach(t => t.stop()); return true; })
-              .catch(() => false)
-          : Promise.resolve(false);
-        window.VERA_BOOT.play({
-          fresh: true,
-          welcome: "Welcome. I'm Vera. Let me show you a little of what I do.",
-          speak: speakAloud,   // baked — instant, her real voice, no network
-          say: speakAloud,
-          wait: micReady,
-        }).then(() => {
-          if (busy) { window.VERA_BOOT.stop(3); return; }  // they engaged mid-montage — follow their lead
-          window.VERA_BOOT.stop(1.5);  // music bows out under the handoff
-          tour();
-        });
-      } else if (voice) {
-        tour();
-      } else {
-        setTimeout(go, 900);
-      }
-      return;
-    }
-    if (window.VERA_SEED && window.VERA_ENTRY.fresh && API) {
-      // RETURNING VISITOR: straight to the juice — their map, growing. The
-      // montage plays, then she walks them to their second brain to add to
-      // it live. (the owner, 2026-07-28: no detour questions; the value IS the
-      // map. The care layer lives in the production app, not the demo.)
-      takeover();
-      const grow = () => walkTo('map.html?demo=1&grow=1');
-      // Same gate as tour(): never the full-voice invitation over an
-      // explicit mute, never a promise walkTo will refuse. Cancelled skips
-      // (the map link is the door); muted keeps the promise silently.
-      const handoff = () => {
-        if (walkCancelled) return;
-        if (soundOn) speakAloud("Now — your map has been waiting. Let's grow it.", grow);
-        else grow();
-      };
-      if (voice) {
-        const s = window.VERA_SEED;
-        if (window.VERA_BOOT) {
-          // The cold open: score up, status ticker, her voice over the top.
-          // Their OWN name — the one they gave her in the interview. Only a
-          // Seed with no usable name gets the plain (still epic) greeting.
-          const BAD_NAME = /^(you|me|user|friend|human|sir|madam|vera|anon|anonymous|nobody)$/i;
-          const known = s.name && !BAD_NAME.test(String(s.name).trim()) ? s.name : '';
-          // Negotiate the mic NOW, on the dark stage: every browser prompt
-          // lands before the show — and the grow question on the map page
-          // then finds permission already in hand. PRIVATE warm, released
-          // at once: a HELD stream would play the montage (and any mid-
-          // montage engagement) earpiece-quiet on iPhone.
-          const micReady = canRecord
-            ? navigator.mediaDevices.getUserMedia({ audio: true })
-                .then(s => { s.getTracks().forEach(t => t.stop()); return true; })
-                .catch(() => false)
-            : Promise.resolve(false);
-          window.VERA_BOOT.play({
-            name: known,
-            nodes: (s.nodes || []).length,
-            welcome: known ? 'Welcome back, ' + known + '.' : 'Welcome back.',
-            speak: speakReply,   // live synth: the one personalized line
-            say: speakAloud,     // baked-first: the showcase beats, instant
-            wait: micReady,
-          }).then(() => {
-            if (busy) { window.VERA_BOOT.stop(3); return; }  // they engaged mid-montage — follow their lead
-            handoff();  // the montage's finish already faded the score
-          });
-        } else {
-          handoff();
-        }
-      } else {
-        setTimeout(grow, 900);
-      }
+    const s = window.VERA_SEED;
+    if (voice && window.VERA_ENTRY.fresh && window.VERA_BOOT && (!s || API)) {
+      takeover();  // the reel yields — the show comes first
+      // Mic permission negotiated on the dark stage, so every browser prompt
+      // lands before the show. PRIVATE warm, released the moment it's
+      // granted: a HELD stream flips iOS into the phone-call session and the
+      // whole show would play earpiece-quiet.
+      const micReady = canRecord
+        ? navigator.mediaDevices.getUserMedia({ audio: true })
+            .then(st => { st.getTracks().forEach(t => t.stop()); return true; })
+            .catch(() => false)
+        : Promise.resolve(false);
+      // A returning Seed-holder hears their OWN name — the one they gave the
+      // old interview. Only a Seed with no usable name gets the plain greeting.
+      const BAD_NAME = /^(you|me|user|friend|human|sir|madam|vera|anon|anonymous|nobody)$/i;
+      const known = s && s.name && !BAD_NAME.test(String(s.name).trim()) ? s.name : '';
+      window.VERA_BOOT.play(s ? {
+        name: known,
+        nodes: (s.nodes || []).length,
+        welcome: known ? 'Welcome back, ' + known + '.' : 'Welcome back.',
+        speak: speakReply,   // live synth: the one personalized line
+        say: speakAloud,     // baked-first: the showcase beats, instant
+        wait: micReady,
+      } : {
+        fresh: true,
+        welcome: "Welcome. I'm Vera. Let me show you a little of what I do.",
+        speak: speakAloud,   // baked — instant, her real voice, no network
+        say: speakAloud,
+        wait: micReady,
+      }).then(() => {
+        const engaged = busy || walkCancelled;  // they took the floor mid-show: follow their lead
+        window.VERA_BOOT.stop(engaged ? 3 : 1.5);
+        if (wake) wake.arm();
+        if (engaged) return;
+        // The show ends on this page now, so she says how to begin (baked:
+        // the attract reel's own closing line).
+        const line = 'The stage is yours. Say my name, or simply type — and we shall build something of your own.';
+        addLine('jarvis', line);
+        if (soundOn) speakAloud(line);
+      });
       return;
     }
     if (!voice) return;

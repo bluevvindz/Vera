@@ -515,8 +515,8 @@ a.rail__item:hover .rail__link svg { transform: translateX(3px); }
 .footer__brand p { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 1.5rem; color: var(--text-2); line-height: 1.3; max-width: 14em; }
 .footer__cols { grid-column: 7 / span 6; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
 .footer__col h2 { font-family: var(--ui); font-weight: 600; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-3); margin-bottom: 16px; }
-.footer__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.footer__col a { color: var(--text-2); text-decoration: none; font-size: 0.96875rem; transition: color 0.2s; overflow-wrap: anywhere; }
+.footer__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.footer__col a { color: var(--text-2); text-decoration: none; font-size: 0.96875rem; transition: color 0.2s; overflow-wrap: anywhere; display: inline-block; padding: 6px 0; }
 .footer__col a:hover { color: var(--text); }
 .footer__base { margin-top: clamp(56px, 7vw, 96px); padding-top: 24px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; font-size: 0.875rem; color: var(--text-3); }
 .footer__base a { color: var(--text-2); text-decoration: none; }
@@ -594,6 +594,10 @@ a.rail__item:hover .rail__link svg { transform: translateX(3px); }
 /* ---------- Reveal (only when JS runs) ---------- */
 html.js [data-reveal] { opacity: 0; transform: translate3d(0, 26px, 0); transition: opacity 0.9s var(--ease), transform 1.1s var(--ease); transition-delay: calc(var(--i, 0) * 80ms); }
 html.js [data-reveal].is-in { opacity: 1; transform: none; }
+/* The first screen is visible from the first paint: hero copy and the hero
+   image only glide in, never fade from nothing (that held LCP back ~1.5 s). */
+html.js .hero [data-reveal]:not([data-reveal="lines"]),
+html.js .page-hero [data-reveal]:not([data-reveal="lines"]) { opacity: 1; }
 html.js [data-reveal="lines"] { opacity: 1; transform: none; }
 html.js [data-reveal="lines"] .ln { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 html.js [data-reveal="lines"] .ln > span { display: block; transform: translate3d(0, 108%, 0); transition: transform 1.15s var(--ease); transition-delay: calc(var(--i, 0) * 110ms + 60ms); }
@@ -610,4 +614,25 @@ html.js .shot[data-reveal].is-in img { transform: scale(1); }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0s !important; }
   html.js [data-reveal], html.js [data-reveal="lines"] .ln > span, html.js .shot[data-reveal] img { opacity: 1; transform: none; }
   .finale__bg img { transform: none; }
+}
+
+/* Round 8: AI options block (download), long commands on narrow screens (power), phone header CTA */
+.ai-options { grid-column: 1 / -1; display: grid; gap: 20px; margin-top: clamp(32px, 4vw, 56px); }
+.ai-options__list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; }
+.ai-options__list li { display: grid; gap: 6px; align-content: start; padding: 18px 20px; border: 1px solid var(--line); border-radius: 14px; }
+.ai-options__list li.is-pick { border-color: var(--her); }
+.ai-options__list strong { color: var(--text); font-weight: 500; }
+.ai-options__list span { color: var(--text-2); font-size: 0.9375rem; }
+.ai-options .micro { color: var(--text-2); max-width: 52em; }
+.doc__body { min-width: 0; }
+.doc__body code, .doc__body pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 900px) {
+  .nav .btn--sm.nav__talk { display: inline-flex; }
+  .nav { gap: 10px; }
+}
+@media (max-width: 400px) {
+  .nav .btn--sm.nav__talk { padding-inline: 12px; }
+  .nav .btn--sm.nav__talk .arrow { display: none; }
+  .menu-btn { padding: 0 12px; }
+  .menu-btn > span:not(.menu-btn__icon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

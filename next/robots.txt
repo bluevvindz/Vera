@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
 Disallow: /next/
+Disallow: /_
 Sitemap: https://veraisreal.com/sitemap.xml

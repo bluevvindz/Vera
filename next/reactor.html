@@ -7,10 +7,32 @@
 <script src="voice_map.js"></script>
 <script src="demo_wake.js"></script>
 <meta charset="utf-8">
-<title>V.E.R.A.</title>
+<title>Talk to VERA · the free voice demo</title>
+<meta name="description" content="Talk to VERA in your browser: a warm, quick-witted voice companion. Say hello, check a suspicious text, or plan your week. Free, no sign-up.">
+<link rel="canonical" href="https://veraisreal.com/reactor.html?demo=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="V.E.R.A.">
+<meta property="og:title" content="Talk to VERA · the free voice demo">
+<meta property="og:description" content="A warm, quick-witted voice companion. Talk to her in your browser, free.">
+<meta property="og:url" content="https://veraisreal.com/reactor.html?demo=1">
+<meta property="og:image" content="https://veraisreal.com/assets/og/og-home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>if(!/[?&]demo\b/.test(location.search))location.replace('reactor.html?demo=1'+location.search.replace(/^\?/,'&')+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600&display=swap" rel="stylesheet">
+<!-- Her face window's own icon on the window and taskbar instead of a globe
+     (evaluator, 2026-10-09). theme-color only colours the title bar if the
+     face is ever installed as an app; the dark bar today comes from
+     --force-dark-mode in hud.py's _open_face. -->
+<meta name="theme-color" content="#030910">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='31' fill='%23030910'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%233fd9ff' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='%23b7a6ff' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23e8fbff'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 400 500; font-display: swap;
+  src: url(assets/fonts/rajdhani-500-latin.woff2) format("woff2"); }
+@font-face { font-family: "Rajdhani"; font-style: normal; font-weight: 600 700; font-display: swap;
+  src: url(assets/fonts/rajdhani-600-latin.woff2) format("woff2"); }
+</style>
 <style>
   :root {
     --cyan: #3fd9ff;
@@ -63,6 +85,7 @@
     display: block; margin-top: 5px; font-size: 10px;
     letter-spacing: 0.26em; color: rgba(127, 184, 204, 0.42);
   }
+  #c-br #spend-line.low { color: rgba(255, 184, 77, 0.85); }
   #model-badge {
     display: inline-block; margin-top: 7px; padding: 2px 10px;
     border: 1px solid rgba(63, 217, 255, 0.55); border-radius: 3px;
@@ -156,6 +179,14 @@
     margin-top: 8px; font-size: 11px; letter-spacing: 0.4em; text-indent: 0.4em;
     color: rgba(127, 184, 204, 0.5); text-transform: uppercase;
   }
+  /* Engineering readouts (care scheduler state, socket address, token
+     meter) are diagnosis, not product: shown only with ?diag=1. */
+  body:not(.diag) #reflection-readiness,
+  body:not(.diag) #ws-label,
+  body:not(.diag) #tokens-line,
+  body:not(.diag) #model-badge,
+  body:not(.diag) #reactor-vitals,
+  body:not(.diag) #status-sub { display: none; }
   #reflection-readiness {
     margin-top: 6px;
     color: rgba(142, 221, 255, 0.72);
@@ -206,64 +237,22 @@
     position: fixed; top: 64px; left: 26px; z-index: 8;
     display: flex; align-items: stretch;
   }
-  #nav-map, #nav-worlds-toggle {
+  /* The Brain Map is a diagnosis view, not a user one (the owner, 2026-10-30):
+     hidden until ?diag=1 or Ctrl+Shift+B reveals it. */
+  #nav-map {
+    display: none;
     font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase;
     color: rgba(63, 217, 255, 0.75); text-decoration: none;
-    border: 1px solid rgba(63, 217, 255, 0.3);
+    border: 1px solid rgba(63, 217, 255, 0.3); border-radius: 3px;
     background: rgba(5, 11, 18, 0.2); padding: 4px 12px;
     transition: color 0.3s, border-color 0.3s, background 0.3s;
   }
-  #nav-map { border-radius: 3px 0 0 3px; }
-  #nav-worlds-toggle {
-    margin-left: -1px; border-radius: 0 3px 3px 0; cursor: pointer;
-    font-family: inherit; letter-spacing: 0.22em;
-  }
-  #nav-map:hover, #nav-worlds-toggle:hover, #nav-worlds-toggle[aria-expanded="true"] {
+  body.diag #nav-map { display: inline-block; }
+  #nav-map:hover {
     color: var(--cyan); border-color: var(--cyan);
     background: rgba(63, 217, 255, 0.08);
     text-shadow: 0 0 12px rgba(63, 217, 255, 0.6); }
-  #nav-map:focus-visible, #nav-worlds-toggle:focus-visible,
-  #nav-worlds-menu a:focus-visible {
-    outline: 2px solid var(--cyan); outline-offset: 2px;
-  }
-  #nav-worlds-menu {
-    position: absolute; top: calc(100% + 7px); left: 0;
-    display: none; width: 244px; padding: 8px;
-    border: 1px solid rgba(63, 217, 255, 0.28); border-radius: 5px;
-    background: rgba(5, 11, 18, 0.94); box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
-    backdrop-filter: blur(10px);
-  }
-  #nav-worlds-menu.open { display: grid; gap: 3px; }
-  #nav-worlds-menu .worlds-label {
-    padding: 5px 8px 7px; color: rgba(143, 180, 196, 0.7);
-    font-size: 9px; letter-spacing: 0.22em; text-transform: uppercase;
-  }
-  #nav-worlds-menu .worlds-truth {
-    padding: 0 8px 7px; color: rgba(63, 217, 255, 0.55);
-    font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase;
-  }
-  #nav-worlds-menu .worlds-truth:empty { display: none; }
-  #nav-worlds-menu .worlds-lab-label {
-    margin-top: 5px; padding-top: 8px;
-    border-top: 1px solid rgba(63, 217, 255, 0.14);
-    color: rgba(143, 180, 196, 0.45);
-  }
-  #nav-worlds-menu a.lab { color: rgba(143, 180, 196, 0.5); font-size: 10px; }
-  #nav-worlds-menu a.lab:hover, #nav-worlds-menu a.lab.preferred {
-    color: rgba(185, 215, 227, 0.85); background: rgba(63, 217, 255, 0.05);
-  }
-  #nav-worlds-menu a {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-    border-radius: 3px; padding: 8px 9px; color: #b9d7e3; text-decoration: none;
-    font-size: 11px; letter-spacing: 0.08em;
-  }
-  #nav-worlds-menu a:hover, #nav-worlds-menu a.preferred {
-    color: var(--cyan); background: rgba(63, 217, 255, 0.08);
-  }
-  #nav-worlds-menu a small {
-    color: rgba(143, 180, 196, 0.62); font-size: 8px;
-    letter-spacing: 0.16em; text-transform: uppercase;
-  }
+  #nav-map:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
   #cards {
     position: fixed; top: 96px; right: 26px; z-index: 4;
@@ -425,7 +414,8 @@
     position: fixed; top: 108px; left: 26px; z-index: 4;
     width: min(320px, 27vw); max-height: 56vh;
     display: flex; flex-direction: column; gap: 12px;
-    overflow: hidden;
+    overflow-x: hidden; overflow-y: auto;   /* three reminders hid the running job */
+    scrollbar-width: thin;
   }
   #reminders { display: none; }
   #reminders-head, #board-head {
@@ -472,15 +462,12 @@
   }
 
   /* ------------------------------------------------- the task board */
+  /* The board never fades its last card into the panels below (the owner,
+     2026-10-08: "I don't see the task list"): it scrolls, and it is the
+     one rail item allowed to shrink, so the rail clips nothing. */
   #board {
-    display: none;
-    max-height: 34vh; overflow: hidden;
-    -webkit-mask-image: linear-gradient(black 78%, transparent 100%);
-            mask-image: linear-gradient(black 78%, transparent 100%);
-  }
-  #board.detail-open {
+    display: none; flex: 0 1 auto; min-height: 0;
     max-height: 50vh; overflow-x: hidden; overflow-y: auto;
-    -webkit-mask-image: none; mask-image: none;
     scrollbar-width: thin; scrollbar-color: rgba(183, 166, 255, 0.45) transparent;
   }
   .task {
@@ -546,7 +533,7 @@
   .task.live { border-left-color: var(--cyan);
     box-shadow: 0 0 18px rgba(63, 217, 255, 0.10); }
   .task.live .t-status { color: var(--cyan); }
-  .task.live::after {          /* the honest progress bar: motion, not fake % */
+  .task.live::after {          /* "working right now" — motion, never a percent */
     content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
     background: linear-gradient(90deg, transparent 0%,
       rgba(63, 217, 255, 0.85) 45%, transparent 90%);
@@ -554,20 +541,6 @@
   }
   @keyframes task-sweep { from { transform: translateX(-120%); }
                           to   { transform: translateX(300%); } }
-  .stages { display: flex; gap: 3px; margin-top: 6px; }
-  .stages i {
-    flex: 1; height: 3px; border-radius: 2px;
-    background: rgba(63, 217, 255, 0.14);
-  }
-  .stages i.fill { background: rgba(63, 217, 255, 0.75);
-    box-shadow: 0 0 6px rgba(63, 217, 255, 0.35); }
-  .stages i.pulse { background: var(--cyan);
-    animation: stage-pulse 1.1s ease-in-out infinite; }
-  @keyframes stage-pulse { 50% { opacity: 0.35; } }
-  @media (prefers-reduced-motion: reduce) { .stages i.pulse { animation: none; } }
-  .task.ok .stages i, .task.dead .stages i { animation: none; }
-  .task.ok .stages i.fill { background: rgba(70, 240, 160, 0.6); box-shadow: none; }
-  .task.dead .stages i.fill { background: rgba(255, 95, 107, 0.5); box-shadow: none; }
   .task.wait { border-left-style: dashed; opacity: 0.85; }
   /* Finished work goes quiet: compact, low contrast, one glance says ✓/✕.
      The live card keeps the glow — hierarchy by de-emphasis, not volume. */
@@ -623,12 +596,185 @@
     display: flex; flex-direction: column; gap: 10px;
   }
   #panel-dock::-webkit-scrollbar { display: none; }
+  /* While she carries live tasks the tasks own the rail: Recent work and an
+     empty Current moment fold into one chip. An OPEN commitment stays —
+     that is the moment the card exists for. The chip unfolds them on demand. */
+  #dock-peek {
+    display: none; align-self: flex-start; flex-shrink: 0;
+    background: none; border: 1px solid rgba(63, 217, 255, 0.28); border-radius: 3px;
+    padding: 3px 10px; cursor: pointer; color: rgba(127, 184, 204, 0.75);
+    font-family: inherit; font-size: 10px; letter-spacing: 0.26em; text-transform: uppercase;
+  }
+  #dock-peek:hover, #dock-peek:focus-visible { color: var(--cyan); border-color: var(--cyan); outline: none; }
+  body.tasks-live #dock-peek { display: block; }
+  body.tasks-live:not(.dock-peek) #panel-dock > .vera-panel { display: none; }
+  /* the panels wait for the constellation to fold before they come back */
+  body.swarm-on #dock-peek { display: block; }
+  body.swarm-on:not(.dock-peek) #panel-dock > .vera-panel { display: none; }
+  body.swarm-on.moment-open:not(.dock-peek) #panel-dock > [data-panel="current-moment"] { display: block; }
+  body.tasks-live.moment-open:not(.dock-peek) #panel-dock > [data-panel="current-moment"] { display: block; }
   .vera-panel {
     flex-shrink: 0;
     background: rgba(8, 22, 34, 0.78); border: 1px solid rgba(63, 217, 255, 0.22);
     border-radius: 3px; padding: 9px 11px; backdrop-filter: blur(5px);
     font-size: 12.5px; color: #cfe4ec;
   }
+
+  /* ------------------------------------------------- helpers' browser windows */
+  /* Each helper that browses gets a live tile here: a small picture of its
+     page, the site, and its state. Tap to bring that window to the front;
+     amber NEEDS YOU means it stopped at a step that is his (pay, send, a
+     password, a robot check) and is waiting for him to finish it. */
+  /* One row, bottom right, clear of the swarm's satellites and the status
+     line under the core; a window that needs him always sits rightmost. */
+  #browse-rail { position: fixed; right: 26px; bottom: 96px; z-index: 4;
+    display: flex; flex-wrap: wrap; flex-direction: row-reverse; align-items: flex-end;
+    gap: 10px; max-width: calc(50vw - 270px); max-height: 172px; overflow: hidden;
+    pointer-events: none; }  /* tiles that don't fit wrap out of sight, never half-cut */
+  #browse-rail:empty { display: none; }
+  .bw { pointer-events: auto; width: 140px; flex: none; cursor: pointer; position: relative;
+    background: rgba(3, 12, 20, 0.86); border: 1px solid rgba(63, 217, 255, 0.35);
+    border-left: 2px solid var(--cyan); padding: 6px 7px 7px;
+    transition: border-color .2s, transform .2s, opacity .3s; animation: bw-in .35s ease-out; }
+  .bw:hover { border-color: rgba(63, 217, 255, 0.8); transform: translateY(-2px); }
+  .bw .shot { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top;
+    background: rgba(63, 217, 255, 0.05); border: 1px solid rgba(63, 217, 255, 0.12); }
+  .bw .shot:not([src]) { visibility: hidden; }
+  .bw .host { font-size: 11px; color: #e6f6fb; margin-top: 4px; word-break: break-all; line-height: 1.2; }
+  .bw .meta { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim);
+    margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bw .meta b { color: var(--cyan); font-weight: 600; }
+  .bw .what { font-size: 12px; color: #cfeaf3; line-height: 1.25; margin-top: 2px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .bw.needs { order: -1; border-left-color: #ffb547; border-color: rgba(255, 181, 71, 0.55);
+    animation: bw-in .35s ease-out, bw-ask 2.4s ease-in-out infinite; }
+  .bw.needs .meta b { color: #ffb547; }
+  .bw .x { position: absolute; top: 2px; right: 6px; font-size: 14px; color: var(--dim); display: none; }
+  .bw.needs .x { display: block; }
+  .bw .scan { position: absolute; left: 7px; right: 7px; top: 6px; height: 2px; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(63, 217, 255, 0.7), transparent);
+    animation: bw-scan 1.8s linear infinite; }
+  .bw.needs .scan { display: none; }
+  @keyframes bw-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @keyframes bw-ask { 0%, 100% { box-shadow: 0 0 0 rgba(255, 181, 71, 0); } 50% { box-shadow: 0 0 14px rgba(255, 181, 71, 0.28); } }
+  @keyframes bw-scan { from { transform: translateY(0); } to { transform: translateY(78px); } }
+  body.swarm-on .bw:not(.needs) .what { display: none; }  /* her satellites already name the job */
+  @media (max-height: 800px) {
+    #browse-rail { bottom: 70px; max-height: 150px; }
+    .bw { width: 118px; }
+    .bw:not(.needs) .what { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bw, .bw .scan { animation: none !important; } }
+
+  /* ------------------------------------------------- the swarm view */
+  /* When she hands work out, the workers appear as satellites tethered to
+     her core: pulses flow out while they work, flow back when they report,
+     and the whole constellation folds into her once she has told you.
+     It exists only while there is a swarm; otherwise the face is alone.
+     The board on the left stays the control surface (cancel, run next). */
+  #swarm { position: fixed; inset: 0; z-index: 3; pointer-events: none; display: none; }
+  body.swarm-on #swarm { display: block; }
+  #swarm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #swarm .tether {
+    fill: none; stroke-width: 1.2; stroke-linecap: round;
+    stroke: rgba(183, 166, 255, 0.55); stroke-dasharray: 3 9;
+    transition: opacity 0.6s ease;
+  }
+  #swarm .tether.st-run  { stroke: rgba(63, 217, 255, 0.75); animation: flow-out 0.9s linear infinite; }
+  #swarm .tether.st-back { stroke: rgba(183, 166, 255, 0.9); animation: flow-in 0.7s linear infinite; }
+  #swarm .tether.st-wait { stroke: rgba(127, 184, 204, 0.28); stroke-dasharray: 1 7; }
+  #swarm .tether.st-ok   { stroke: rgba(70, 240, 160, 0.42); stroke-dasharray: none; }
+  #swarm .tether.st-dead { stroke: rgba(255, 95, 107, 0.4); stroke-dasharray: 2 6; }
+  @keyframes flow-out { to { stroke-dashoffset: -12; } }
+  @keyframes flow-in  { to { stroke-dashoffset: 12; } }
+  #swarm .node {
+    transition: transform 0.9s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.6s ease;
+  }
+  #swarm .node .halo { fill: rgba(3, 9, 16, 0.85); stroke-width: 1.2; }
+  #swarm .node .pip  { stroke: none; }
+  #swarm .node .spin { fill: none; stroke-width: 1; stroke-dasharray: 4 5; transform-box: fill-box;
+    transform-origin: center; animation: node-spin 4s linear infinite; }
+  @keyframes node-spin { to { transform: rotate(360deg); } }
+  #swarm .st-run  .halo { stroke: var(--cyan); }  #swarm .st-run  .pip { fill: var(--cyan); }
+  #swarm .st-run  .spin { stroke: rgba(63, 217, 255, 0.6); }
+  #swarm .st-back .halo { stroke: #b7a6ff; }      #swarm .st-back .pip { fill: #b7a6ff; }
+  #swarm .st-back .spin { stroke: rgba(183, 166, 255, 0.7); animation-duration: 1.6s; }
+  #swarm .st-wait .halo { stroke: rgba(127, 184, 204, 0.45); stroke-dasharray: 2 3; }
+  #swarm .st-wait .pip  { fill: rgba(127, 184, 204, 0.4); }
+  #swarm .st-ok   .halo { stroke: #46f0a0; }      #swarm .st-ok   .pip { fill: #46f0a0; }
+  #swarm .st-dead .halo { stroke: #ff5f6b; }      #swarm .st-dead .pip { fill: #ff5f6b; }
+  #swarm .st-wait .spin, #swarm .st-ok .spin, #swarm .st-dead .spin { display: none; }
+  #swarm .gather {
+    fill: none; stroke: rgba(183, 166, 255, 0.0); stroke-width: 1.5; stroke-dasharray: 2 10;
+    transform-box: fill-box; transform-origin: center; transition: stroke 0.8s ease;
+  }
+  #swarm.gathering .gather { stroke: rgba(183, 166, 255, 0.7); animation: node-spin 9s linear infinite reverse; }
+  #swarm.folding .node { opacity: 0; }
+  #swarm.folding .tether { opacity: 0; }
+  #swarm.folding .sat { opacity: 0; transform: translate(-30px, -50%); }
+  .sat {
+    position: absolute; transform: translate(0, -50%); width: 196px;
+    padding: 5px 9px 6px 10px; pointer-events: auto;
+    border-left: 2px solid rgba(183, 166, 255, 0.6);
+    background: linear-gradient(90deg, rgba(8, 22, 34, 0.86), rgba(8, 22, 34, 0.35) 85%, transparent);
+    transition: left 0.9s cubic-bezier(0.2, 0.9, 0.3, 1), top 0.9s cubic-bezier(0.2, 0.9, 0.3, 1),
+                opacity 0.6s ease, transform 0.6s ease;
+    animation: sat-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  @keyframes sat-in { from { opacity: 0; transform: translate(-24px, -50%); } }
+  .sat-role {
+    display: flex; gap: 8px; font-size: 9.5px; letter-spacing: 0.26em; text-transform: uppercase;
+    color: rgba(183, 166, 255, 0.9);
+  }
+  .sat-age { margin-left: auto; letter-spacing: 0.1em; color: rgba(127, 184, 204, 0.55);
+    font-variant-numeric: tabular-nums; }
+  .sat-label {
+    margin-top: 1px; font-size: 12.5px; line-height: 1.3; color: #cfe4ec;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .sat.tight .sat-label { -webkit-line-clamp: 1; }
+  .sat-stage { margin-top: 1px; font-size: 9.5px; letter-spacing: 0.24em; text-transform: uppercase; }
+  .sat.st-run  { border-left-color: var(--cyan); }   .sat.st-run  .sat-stage { color: var(--cyan); }
+  .sat.st-back { border-left-color: #b7a6ff; }       .sat.st-back .sat-stage { color: #d5ceff; }
+  .sat.st-wait { border-left-color: rgba(127, 184, 204, 0.35); border-left-style: dashed; opacity: 0.7; }
+  .sat.st-wait .sat-stage { color: rgba(127, 184, 204, 0.75); }
+  .sat.st-ok   { border-left-color: #46f0a0; opacity: 0.75; } .sat.st-ok .sat-stage { color: #46f0a0; }
+  .sat.st-dead { border-left-color: #ff5f6b; opacity: 0.75; } .sat.st-dead .sat-stage { color: #ff5f6b; }
+  .sat.self .sat-role { color: rgba(63, 217, 255, 0.85); }
+
+  /* The flow line above her face: the request, then where it is in
+     heard › split › working › bringing it together › told you. For a
+     plain turn it is one quiet line naming who is handling it. */
+  #flow {
+    position: fixed; left: 50%; z-index: 3; pointer-events: none;
+    transform: translate(-50%, -100%); max-width: min(640px, 46vw);
+    text-align: center; opacity: 0; transition: opacity 0.6s ease;
+  }
+  #flow.on { opacity: 1; }
+  .flow-ask {
+    font-size: 13px; color: #cfe4ec; letter-spacing: 0.04em; margin-bottom: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .flow-ask::before { content: '“'; color: rgba(63, 217, 255, 0.6); }
+  .flow-ask::after  { content: '”'; color: rgba(63, 217, 255, 0.6); }
+  .flow-steps {
+    display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center;
+    row-gap: 4px; white-space: nowrap;
+    font-size: 9.5px; letter-spacing: 0.26em; text-transform: uppercase;
+  }
+  .flow-step { color: rgba(127, 184, 204, 0.38); padding: 0 2px; }
+  .flow-step.done { color: rgba(127, 184, 204, 0.72); }
+  .flow-step.now  { color: var(--cyan); text-shadow: 0 0 12px rgba(63, 217, 255, 0.5); }
+  .flow-step.now.gather { color: #d5ceff; text-shadow: 0 0 12px rgba(183, 166, 255, 0.55); }
+  .flow-step.now.final  { color: #46f0a0; text-shadow: 0 0 12px rgba(70, 240, 160, 0.4); }
+  .flow-step.now.snag   { color: #ffd36a; text-shadow: 0 0 12px rgba(255, 211, 106, 0.4); }
+  .flow-sep { width: 18px; height: 1px; margin: 0 6px; background: rgba(127, 184, 204, 0.25); }
+  .flow-sep.done { background: rgba(63, 217, 255, 0.55); }
+  .flow-agent {
+    font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+    color: rgba(127, 184, 204, 0.7);
+  }
+  .flow-agent b { color: var(--cyan); font-weight: 500; }
 
   /* Phones: one clean vertical stack, no overlaps, no blur, less chrome.
      Zones bottom-up: input bar (10) → hub row (64) → transcript (64/246). */
@@ -640,8 +786,7 @@
     #c-tl .sub, #c-tr .sub { display: none; }
     #c-br { display: none; }
     #nav-space { top: 74px; left: 12px; }
-    #nav-map, #nav-worlds-toggle { font-size: 10px; padding: 3px 9px; }
-    #nav-worlds-menu { width: min(244px, calc(100vw - 24px)); }
+    #nav-map { font-size: 10px; padding: 3px 9px; }
     #status { font-size: 14px; letter-spacing: 0.4em; text-indent: 0.4em; }
     #status-sub { display: none; }
     #status-wrap { top: auto; bottom: 280px; }
@@ -652,16 +797,28 @@
     #transcript { left: 12px; right: 12px; width: auto; bottom: 78px; max-height: 24vh; }
     body.hub-on #transcript { bottom: 250px; max-height: 16vh; }
     #left-rail { top: 104px; left: 12px; width: auto; right: 12px; max-height: 28vh; }
-    #board, #panel-dock { display: none !important; }  /* phones: tasks off; reminders stay */
+    #board, #panel-dock, #dock-peek { display: none !important; }  /* phones: tasks off; reminders stay */
+    #swarm, #flow { display: none !important; }        /* phones: no room for a constellation */
     #dock, #drop-veil { display: none !important; }    /* phones: the transcript IS the surface */
   }
 </style>
 <style id="public-hud-compat">
   #reactor-brake, #mic-lamp, #input-readiness-bar, #reflection-readiness,
-  #nav-worlds-toggle, #nav-worlds-menu { display: none !important; }
+  #nav-map, body.diag #nav-map { display: none !important; }
+  /* Also retired in public: the desktop acronym and the desktop link/port/
+     token telemetry, which read as fake numbers to a visitor. The way back
+     to the site takes the Brain Map's old slot. */
+  #c-tl .sub, #c-br { display: none !important; }
   #nav-space { z-index: 4; }
-  #nav-map { border-radius: 3px; background: none; }
-  #nav-map:hover { background: rgba(63,217,255,0.08); }
+  #nav-home { font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
+    color: rgba(63,217,255,0.8); text-decoration: none; display: inline-block;
+    padding: 14px 4px; margin: -6px 0; }
+  #nav-home:hover { color: var(--cyan); }
+  #nav-home:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    #vera-gate .g-title, #vera-gate .g-voice, #wake-chip, #mic-btn,
+    #demo-talk * { animation: none !important; }
+  }
   #transcript, #transcript.log-open {
     bottom: 26px; z-index: 3; max-height: 38vh; overflow: hidden;
     display: flex; flex-direction: column; justify-content: flex-end;
@@ -670,14 +827,64 @@
     -webkit-mask-image: linear-gradient(transparent 0%, black 26%);
     mask-image: linear-gradient(transparent 0%, black 26%);
   }
+  /* Desktop: the talk bar sits 88px up and reaches under the transcript's
+     right edge; lift the transcript clear of it. */
+  @media (min-width: 641px) { #transcript, #transcript.log-open { bottom: 150px; max-height: 34vh; } }
+  /* Tablets and small laptops: a narrower, shorter column keeps it off the
+     ring and clear of the join chip. */
+  @media (min-width: 641px) and (max-width: 1180px) {
+    #transcript, #transcript.log-open { max-height: 22vh; width: min(30vw, 340px); }
+  }
+  /* The talk box is frozen; its focus ring isn't. */
+  #demo-talk:focus-within { outline: 2px solid #3fd9ff; outline-offset: 2px; }
   @media (max-width: 640px) {
     #transcript, #transcript.log-open { bottom: 78px; max-height: 24vh; }
-    body.hub-on #transcript { bottom: 250px; max-height: 16vh; }
+  }
+  /* While the show's cards are up (they dock at the bottom up to 900 px),
+     her latest line takes the status label's place: at most two rows, on a
+     backdrop, never on the ring and never under the cards. Tablets lift the
+     cards above the talk bar, so the line rides higher there. */
+  @media (max-width: 900px) {
+    body.hub-on #status-wrap { visibility: hidden; }
+    body.hub-on #transcript { bottom: 290px; max-height: none; -webkit-mask-image: none;
+      mask-image: none; }
+    body.hub-on #transcript .line { display: none; }
+    body.hub-on #transcript .line:last-child { display: -webkit-box; -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+      background: rgba(2,6,12,0.82); border-radius: 6px; padding: 0 10px;
+      border-block: 6px solid transparent; }
+    body.hub-on #transcript .line:last-child .who { display: none; }
+  }
+  @media (min-width: 641px) and (max-width: 900px) {
+    body.hub-on #transcript { bottom: 350px; }
+  }
+  /* Talk bar on narrow phones (layout only; demo_live.js owns behaviour):
+     16 px input so iOS never zooms the page on the first tap, and buttons
+     that fit at 320 px, so SEND and SOUND stay on screen. */
+  /* body-prefixed: demo_live.js injects its own same-selector styles later. */
+  body #demo-talk input { font-size: 16px; min-width: 0; }
+  @media (max-width: 420px) {
+    body #demo-talk { gap: 5px; padding: 6px; }
+    body #demo-talk button { padding: 6px 7px; letter-spacing: 0.04em; font-size: 11px; flex: 0 0 auto; }
+    /* a recording mic ("◉ TAP WHEN DONE") must not squeeze the box to nothing */
+    body #demo-talk #mic-btn { max-width: 92px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    /* SOUND shows just its speaker icon here; its title still names it. */
+    body #demo-talk #sound-btn { width: 36px; overflow: hidden; white-space: nowrap;
+      text-overflow: clip; word-spacing: 60px; }
+    #join-chip { white-space: nowrap; }
+  }
+  /* Phones on their side: the desktop layout doesn't fit 340 px of height.
+     Bar at the very bottom, one short transcript strip above it, no status
+     label, no join chip, no show cards. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #demo-talk { bottom: 8px !important; }
+    #transcript, #transcript.log-open { bottom: 64px; max-height: 26vh; }
+    #status-wrap, #join-chip, #hub-dock, #nav-space { display: none !important; }
   }
 </style>
 </head>
 <body data-input-phase="unknown" data-input-ready="false">
-<canvas id="reactor"></canvas>
+<canvas id="reactor" aria-hidden="true"></canvas>
 <button id="reactor-brake" type="button" aria-label="Stop VERA speaking" disabled></button>
 
 <div class="bracket" id="b-tl"></div><div class="bracket" id="b-tr"></div>
@@ -685,42 +892,34 @@
 
 <div class="corner" id="c-tl"><b>V.E.R.A.</b><span class="sub">Virtual Execution & Response Assistant</span></div>
 <div class="corner" id="c-tr"><b id="clock">--:--:--</b><span class="sub" id="date-line">&nbsp;</span></div>
-<div class="corner" id="c-br"><span id="link-dot"></span><span id="link-label">LINK OFFLINE</span><span class="sub">ws 127.0.0.1:<span id="port-label">8765</span></span><span class="sub"><span id="model-badge">◆ STANDBY</span></span><span class="sub" id="tokens-line">COGNITION —</span><span id="reactor-vitals" aria-label="Latest provider-reported model load"></span></div>
+<div class="corner" id="c-br"><span id="link-dot"></span><span id="link-label">LINK OFFLINE</span><span class="sub" id="ws-label">ws 127.0.0.1:<span id="port-label">8765</span></span><span class="sub"><span id="model-badge">◆ STANDBY</span></span><span class="sub" id="tokens-line">COGNITION —</span><span class="sub" id="spend-line" hidden></span><span id="reactor-vitals" aria-label="Latest provider-reported model load"></span></div>
 
 <nav id="nav-space" aria-label="VERA views">
+  <a id="nav-home" href="index.html">← veraisreal.com</a>
   <a id="nav-map" href="#">◈ Brain Map</a>
-  <button id="nav-worlds-toggle" type="button" aria-haspopup="menu"
-          aria-expanded="false" aria-controls="nav-worlds-menu">Worlds ⌄</button>
-  <div id="nav-worlds-menu" role="menu" aria-label="Choose a World" aria-hidden="true">
-    <span class="worlds-label">Living Worlds</span>
-    <span class="worlds-truth" id="nav-worlds-truth"></span>
-    <a role="menuitem" data-world-skin="isles" href="#">The Isles <small>sky</small></a>
-    <a role="menuitem" data-world-skin="lanterntown" href="#">Lantern Town <small>festival</small></a>
-    <a role="menuitem" data-world-skin="sea" href="#">Cartographer's Sea <small>chart</small></a>
-    <span class="worlds-label worlds-lab-label" aria-hidden="true">Lab · retired register</span>
-    <a role="menuitem" data-world-skin="lantern" class="lab" href="#">Beacon Coast <small>study</small></a>
-    <a role="menuitem" data-world-skin="town" class="lab" href="#">Town <small>streets</small></a>
-    <a role="menuitem" data-world-skin="meadow" class="lab" href="#">Meadow <small>garden</small></a>
-  </div>
 </nav>
 <div id="left-rail">
   <div id="reminders"></div>
   <div id="board"></div>
+  <button id="dock-peek" type="button" aria-expanded="false">▸ Recent work · Current moment</button>
   <div id="panel-dock"></div>
 </div>
 <div id="cards"></div>
+<div id="browse-rail" aria-label="Helper browser windows"></div>
+<div id="swarm" aria-hidden="true"><svg id="swarm-svg"><circle class="gather"></circle></svg></div>
+<div id="flow" role="status" aria-live="polite"></div>
 
 <div id="status-wrap">
   <div id="status">LINK OFFLINE</div>
   <div aria-live="polite" id="mic-lamp">LINK DOWN — NOT LISTENING YET; INPUT STATE UNKNOWN</div>
   <div aria-hidden="true" id="input-readiness-bar"></div>
-  <div id="status-sub">PUBLIC MODEL &nbsp;//&nbsp; SANDBOXED</div>
+  <div id="status-sub">FREE DEMO &nbsp;//&nbsp; LIMITED</div>
   <div id="reflection-readiness" role="status" aria-live="polite">
     CARE PAUSED · ADMISSION HELD
   </div>
 </div>
 
-<div id="transcript"></div>
+<main id="demo-main"><h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">Talk to VERA, the free voice demo</h1><div id="transcript"></div></main>
 <div id="dock">
   <button id="dock-log" class="chip" type="button" aria-pressed="false"
           title="Show or hide the conversation log">LOG<output id="dock-unseen" hidden></output></button>
@@ -803,6 +1002,18 @@ function resetInputReadiness() {
   renderInputReadiness();
 }
 
+/* Board statuses are pipeline words; the rail speaks people. */
+const TASK_STATUS_WORDS = {
+  'jotted': 'Waiting', 'queued': 'Waiting', 'heard': 'Heard',
+  'running': 'Working', 'routed': 'Working', 'captured-partial': 'Partly done',
+  'report ready': 'Ready', 'delivered': 'Done', 'failed': "Didn't finish",
+  'cancelled': 'Cancelled', 'timed out': 'Took too long',
+  'notepad full': 'Not kept', 'snagged': 'Hit a snag',
+  'interrupted': 'Stopped', 'merged': 'Folded in', 'superseded': 'Replaced',
+  'missed': 'Missed', 'thinking': 'Thinking', 'answering': 'Answering',
+  'cancelled before start': 'Cancelled', 'listening unavailable': "Couldn't hear",
+};
+
 function notReadyLamp() {
   if (inputReadiness.phase === 'degraded')
     return 'NOT LISTENING YET — INPUT DEGRADED';
@@ -815,13 +1026,35 @@ function notReadyLamp() {
   if (inputReadiness.phase === 'followup_armed')
     return 'LISTENING WHILE WORKING — ADD TO IT OR SAY CANCEL';
   if (inputReadiness.phase === 'capture_ready')
-    return 'NOT LISTENING YET — INPUT CAPTURE VERIFIED; ARMING WAKE';
+    return 'NOT LISTENING YET — GETTING READY';
+  // No readiness report at all (text mode, or none yet): a typed-capable
+  // face says how to reach her instead of an alarm.
+  let typed = false;
+  try { typed = !!(caps && caps.typed); } catch (e) { /* caps not declared yet */ }
+  const box = document.getElementById('dock-type');
+  const boxShown = !!(box && box.offsetParent !== null);
+  if (inputReadiness.phase === 'unknown' && typed && boxShown)
+    return 'TYPE TO HER BELOW';
   return 'NOT LISTENING YET — INPUT STATE UNKNOWN';
 }
 
+/* Can she reach her thinking? Set by {"t":"brain"}; null = not stated yet.
+   A signed-out or broken brain must never read STANDING BY on a green link. */
+let brainState = null;
+function brainDown() { return !!(brainState && brainState.ok === false); }
+const BRAIN_LAMP = {
+  slow: 'SLOW TO CONNECT — SPEAK OR TYPE TO TRY AGAIN',
+  down: "CAN'T REACH HER AI — OPEN SET UP IF IT LASTS",
+};
 function lampFor(name) {
+  if (name !== 'offline' && brainDown())
+    return BRAIN_LAMP[brainState.kind] || BRAIN_LAMP.down;
   if (name === 'offline')
     return 'LINK DOWN — NOT LISTENING YET; INPUT STATE UNKNOWN';
+  // capture_ready while she thinks or speaks is the normal middle of a turn,
+  // not a fault: say what she is doing. This makes no wake promise.
+  if (inputReadiness.phase === 'capture_ready'
+      && (name === 'thinking' || name === 'speaking')) return LAMP[name];
   if (!wakeReady()) return notReadyLamp();
   if (name === 'booting') return 'INPUT READY — FINISHING STARTUP';
   if (inputReadiness.phrase) {
@@ -845,16 +1078,28 @@ const cur = { color: [118, 132, 148], speed: 0.2, glow: 0.28 };  // eased toward
 let level = 0, targetLevel = 0;
 const levelHistory = new Array(56).fill(0);
 
+function renderBrainStatus() {
+  const down = mode !== 'offline' && brainDown();
+  document.getElementById('status').textContent =
+    down && (mode === 'idle' || mode === 'quiet')
+      ? (brainState.kind === 'slow' ? 'CONNECTING' : 'NOT CONNECTED')
+      : MODES[mode].text;
+  document.getElementById('link-label').textContent =
+    mode === 'offline' ? 'LINK OFFLINE' : (down ? 'AI NOT CONNECTED' : 'LINK ONLINE');
+  document.body.classList.toggle('brain-down', down);
+  const lamp = document.getElementById('mic-lamp');
+  if (lamp) lamp.textContent = lampFor(mode);
+}
+
 function setMode(name) {
   if (!(name in MODES) || name === mode) return;
   mode = name;
-  document.getElementById('status').textContent = MODES[name].text;
+  renderBrainStatus();
   // The lamp line rides every state change — same element, live region, so a
   // screen reader hears the truth exactly when a sighted glance sees it.
   const lamp = document.getElementById('mic-lamp');
   if (lamp) lamp.textContent = lampFor(name);
   document.body.classList.toggle('online', name !== 'offline');
-  document.getElementById('link-label').textContent = name === 'offline' ? 'LINK OFFLINE' : 'LINK ONLINE';
   // THE BRAKE: the full-screen reactor canvas is inert art. Only the bounded,
   // circular control over the orb becomes reachable while she is speaking.
   const brakeEl = document.getElementById('reactor-brake');
@@ -880,6 +1125,24 @@ function resize() {
   canvas.style.width = innerWidth + 'px';
   canvas.style.height = innerHeight + 'px';
 }
+// The waveform sits just under the status words, never across them (it
+// drew straight through "TAP THE FACE TO STOP HER" — HUD audit, round 7).
+// No room above the transcript (small windows, long replies): no bars —
+// the ring already breathes with her voice.
+function waveBase(cx, cy, R, span) {
+  const sw = document.getElementById('status-wrap');
+  const b = sw ? sw.getBoundingClientRect().bottom : 0;
+  const y = b > 0 ? (b + 22) * DPR : cy + R * 1.55;
+  const tr = document.getElementById('transcript');
+  if (tr && tr.childElementCount) {
+    const r = tr.getBoundingClientRect();
+    // Only when the transcript really sits under the bars (both axes):
+    // at 1280x800 it lives bottom-left and the bars stay.
+    if (y + 16 * DPR > r.top * DPR && r.right * DPR > cx - span / 2
+        && r.left * DPR < cx + span / 2) return null;
+  }
+  return y;
+}
 addEventListener('resize', resize);
 resize();
 
@@ -899,7 +1162,7 @@ const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
 // absolute time by a changing speed makes the dashes strobe on transitions.
 let phase = 0, lastNow = 0, frameGate = 0;
 
-function draw(now) {
+function drawFrame(now) {
   if (document.hidden) {  // background tab: stop burning the battery
     lastNow = 0;
     setTimeout(() => requestAnimationFrame(draw), 400);
@@ -1001,10 +1264,10 @@ function draw(now) {
   const barCount = levelHistory.length;
   const span = R * 2.4;
   const barW = span / barCount * 0.55;
-  const baseY = cy + R * 1.55;
-  for (let i = 0; i < barCount; i++) {
+  const baseY = waveBase(cx, cy, R, span);
+  for (let i = 0; baseY !== null && i < barCount; i++) {
     const v = levelHistory[i];
-    const h = Math.max(1.5 * DPR, v * R * 0.5);
+    const h = Math.max(1.5 * DPR, Math.min(v * R * 0.5, 26 * DPR));
     const x = cx - span / 2 + (i / barCount) * span;
     ctx.fillStyle = rgba(cur.color, 0.14 + v * 0.7);
     ctx.fillRect(x, baseY - h / 2, barW, h);
@@ -1012,7 +1275,27 @@ function draw(now) {
 
   requestAnimationFrame(draw);
 }
+// A throw mid-frame (a non-finite gradient radius, say) used to skip the
+// re-arm at the bottom and freeze the reactor for good. Re-arm and move on.
+function draw(now) {
+  try { drawFrame(now); }
+  catch (e) {
+    // NaN is sticky through every lerp: clear it, or the next frame throws
+    // the same way and the reactor stays frozen.
+    if (!Number.isFinite(level)) level = 0;
+    if (!Number.isFinite(targetLevel)) targetLevel = 0;
+    if (!Number.isFinite(phase)) phase = 0;
+    if (!Number.isFinite(cur.speed)) cur.speed = 0.2;
+    if (!Number.isFinite(cur.glow)) cur.glow = 0.28;
+    if (!cur.color.every(Number.isFinite)) cur.color = [118, 132, 148];
+    for (let i = 0; i < levelHistory.length; i++)
+      if (!Number.isFinite(levelHistory[i])) levelHistory[i] = 0;
+    if (!drawFrame.warned) { drawFrame.warned = true; console.error('face frame', e); }
+    requestAnimationFrame(draw);
+  }
+}
 requestAnimationFrame(draw);
+if (new URLSearchParams(location.search).has('diag')) document.body.classList.add('diag');
 
 /* ------------------------------------------------------------- transcript */
 const transcriptEl = document.getElementById('transcript');
@@ -1044,10 +1327,10 @@ function renderRich(el, text) {
 
 /* speaker label for user turns: closed enum, defaults to unverified. */
 function speakerLabel(speaker) {
-  if (speaker === 'owner') return 'YOU';
+  if (speaker === 'owner') return 'YOU';   /* every install, not just the owner's */
   if (speaker === 'typed') return 'TYPED';
   if (speaker === 'other') return 'OTHER VOICE';
-  return 'HEARD · UNVERIFIED';  /* unverified or unknown */
+  return 'HEARD';  /* unverified or unknown: neutral, never an accusation */
 }
 
 /* Keyed by transcript id so speaker_attribution can update the label. */
@@ -1059,7 +1342,7 @@ function addLine(who, text, speaker, id) {
   div.className = 'line ' + who;
   const label = document.createElement('span');
   label.className = 'who';
-  label.textContent = who === 'user' ? 'YOU' : 'V.E.R.A.';
+  label.textContent = who === 'user' ? 'YOU' : 'VERA';
   const body = document.createElement('span');
   body.className = 'body';
   div.append(label, body);
@@ -1075,6 +1358,8 @@ function addLine(who, text, speaker, id) {
   if (who === 'jarvis') {
     typeQueue.push({ el: body, text });
     pumpTyping();
+  } else if (who === 'user') {
+    body.textContent = text;
   } else {
     renderRich(body, text);
   }
@@ -1170,7 +1455,22 @@ document.getElementById('dock-type').addEventListener('submit', (ev) => {
   ev.preventDefault();
   const input = document.getElementById('dock-input');
   const text = input.value.trim();
-  if (!text || !caps.typed || !ws || ws.readyState !== WebSocket.OPEN) return;
+  if (!text) return;
+  if (!caps.typed || !ws || ws.readyState !== WebSocket.OPEN) {
+    // Never a silent Enter: his words stay in the box (round 14 audit).
+    hudFlash("SHE'S OFFLINE RIGHT NOW — NOT SENT, YOUR WORDS ARE KEPT");
+    return;
+  }
+  // In quiet mode she drops anything that isn't a wake-up or doesn't name
+  // her (main.hud_typed_text). Keep his words and say why, instead of
+  // clearing the box into silence.
+  const low = text.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (mode === 'quiet'
+      && !/\b(vera|jarvis)\b/.test(low)
+      && !["wake up", "i'm back", "resume", "listen again"].includes(low)) {
+    hudFlash("SHE'S IN QUIET MODE — TYPE 'WAKE UP' FIRST");
+    return;
+  }
   try {
     ws.send(JSON.stringify({ t: 'typed', v: text }));
     input.value = '';
@@ -1272,92 +1572,21 @@ function isSemanticIsoWeek(value) {
 /* -------------------------------------------------------------- websocket */
 const params = new URLSearchParams(location.search);
 const port = params.get('port') || '8765';
+// The start's secret: the server refuses any connection without it.
+const hudToken = params.get('t') || '';
 const DEMO = params.has('demo');
 document.getElementById('port-label').textContent = DEMO ? 'demo' : port;
-document.getElementById('nav-map').href = DEMO ? 'map.html?demo=1' : 'map.html?demo=1&x=' + encodeURIComponent(port);
-const WORLD_SKIN_KEY = 'vera.world.skin';
-const WORLD_SKINS = new Set(['isles', 'lanterntown', 'sea', 'lantern', 'town', 'meadow']);
-const worldsToggle = document.getElementById('nav-worlds-toggle');
-const worldsMenu = document.getElementById('nav-worlds-menu');
-const worldLinks = [...worldsMenu.querySelectorAll('[data-world-skin]')];
-
-function worldHref(skin) {
-  const target = new URLSearchParams({ skin, from: 'hud' });
-  if (DEMO) target.set('demo', '1');
-  else target.set('port', port);
-  return 'world.html?' + target.toString();
-}
-function closeWorldsMenu({ restoreFocus = false } = {}) {
-  worldsMenu.classList.remove('open');
-  worldsMenu.setAttribute('aria-hidden', 'true');
-  worldsToggle.setAttribute('aria-expanded', 'false');
-  if (restoreFocus) worldsToggle.focus();
-}
-function openWorldsMenu() {
-  worldsMenu.classList.add('open');
-  worldsMenu.setAttribute('aria-hidden', 'false');
-  worldsToggle.setAttribute('aria-expanded', 'true');
-}
-function markPreferredWorld(skin) {
-  worldLinks.forEach(link => link.classList.toggle('preferred', link.dataset.worldSkin === skin));
-}
-
-let preferredWorld = 'sea';
-try {
-  const storedWorld = localStorage.getItem(WORLD_SKIN_KEY);
-  if (WORLD_SKINS.has(storedWorld)) preferredWorld = storedWorld;
-} catch {}
-worldLinks.forEach(link => {
-  const skin = link.dataset.worldSkin;
-  link.href = worldHref(skin);
-  link.addEventListener('click', () => {
-    try { localStorage.setItem(WORLD_SKIN_KEY, skin); } catch {}
+// Diagnosis door (desktop only): ?diag=1 on the HUD URL, or Ctrl+Shift+B,
+// shows the Brain Map link. The public demo ships no map at all.
+if (!DEMO) {
+  document.getElementById('nav-map').href = 'brain.html?port=' + encodeURIComponent(port) + '&t=' + encodeURIComponent(hudToken);
+  if (params.has('diag')) document.body.classList.add('diag');
+  addEventListener('keydown', ev => {
+    if (ev.ctrlKey && ev.shiftKey && (ev.key === 'B' || ev.key === 'b')) {
+      ev.preventDefault(); document.body.classList.toggle('diag');
+    }
   });
-});
-markPreferredWorld(preferredWorld);
-// One graph, several views — the menu whispers the true scene state at the
-// point of choice. world_data.js is the content-free scene (hashed ids,
-// counts, stage; titles never), so the line can tell the truth without
-// opening anything private. No scene file → the line simply doesn't exist.
-(() => {
-  const truth = document.getElementById('nav-worlds-truth');
-  if (!truth) return;
-  const scene = window.WORLD_SCENE;
-  if (!scene || !scene.counts) { truth.remove(); return; }
-  const stage = (scene.stage || '').toUpperCase();
-  truth.textContent = `${scene.counts.elements} ELEMENTS · ${scene.counts.links} LINKS` +
-    (stage ? ` · ${stage}` : '');
-})();
-worldsToggle.addEventListener('click', ev => {
-  ev.stopPropagation();
-  if (worldsMenu.classList.contains('open')) closeWorldsMenu();
-  else openWorldsMenu();
-});
-worldsToggle.addEventListener('keydown', ev => {
-  if (ev.key !== 'ArrowDown') return;
-  ev.preventDefault();
-  openWorldsMenu();
-  const preferred = worldsMenu.querySelector('.preferred') || worldLinks[0];
-  preferred.focus();
-});
-worldsMenu.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape') {
-    ev.preventDefault(); closeWorldsMenu({ restoreFocus: true }); return;
-  }
-  if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
-  ev.preventDefault();
-  const at = Math.max(0, worldLinks.indexOf(document.activeElement));
-  const direction = ev.key === 'ArrowDown' ? 1 : -1;
-  worldLinks[(at + direction + worldLinks.length) % worldLinks.length].focus();
-});
-addEventListener('click', ev => {
-  if (!document.getElementById('nav-space').contains(ev.target)) closeWorldsMenu();
-});
-addEventListener('keydown', ev => {
-  if (ev.key === 'Escape' && worldsMenu.classList.contains('open')) {
-    ev.preventDefault(); closeWorldsMenu({ restoreFocus: true });
-  }
-});
+}
 let ws = null;
 
 /* Dock init — after DEMO exists. The demo keeps the classic always-on
@@ -1368,33 +1597,6 @@ applyLogState();
 
 /* ------------------------------------------------------------ task board */
 const TASK_KIND_GLYPH = { turn: '◆', ask: '▸', lane: '◈' };
-/* honest stage ladders — filled by REAL status, never a fake percent */
-const STAGES = {
-  ask:  ['heard', 'queued', 'answering', 'done'],
-  lane: ['jotted', 'running', 'report ready', 'delivered'],
-  turn: ['thinking', 'speaking', 'done'],
-};
-const STAGE_SYNONYM = { 'notepad full': 'jotted', 'timed out': 'report ready',
-                        'answering': 'answering', 'cancelled': 'done',
-                        'interrupted': 'done', 'snagged': 'done',
-                        'missed': 'done', 'unclear': 'done',
-                        'cancelled the rest': 'done' };
-function stageBar(kind, status, closed) {
-  const ladder = STAGES[kind] || STAGES.turn;
-  const norm = STAGE_SYNONYM[status] || status;
-  let idx = ladder.indexOf(norm);
-  if (closed) idx = ladder.length - 1;
-  if (idx < 0) idx = 0;
-  const bar = document.createElement('div');
-  bar.className = 'stages';
-  ladder.forEach((_, i) => {
-    const seg = document.createElement('i');
-    if (i < idx || closed) seg.className = 'fill';
-    else if (i === idx) seg.className = 'fill pulse';
-    bar.appendChild(seg);
-  });
-  return bar;
-}
 const TASK_LIVE = new Set(['thinking', 'answering', 'running']);
 
 function taskAge(sec) {
@@ -1562,13 +1764,45 @@ function dismissReminder(item) {
   } catch {}
 }
 
+/* Finished work settles, then leaves (the owner, 2026-10-08: "when she's
+   finished doing a task, the task still hangs there"). The server prunes
+   only on its next push, so the face keeps its own clock. The Value Ledger
+   receipt is minted server-side at close; nothing here touches it. A card
+   whose receipt is open stays until it is closed. */
+const TASK_SETTLE_S = 10;
+/* Conversation is not a task (the owner, 2026-10-09: talking to her "becomes a
+   task, which it shouldn't"). A spoken turn, a heard or queued sentence, a
+   talk-bin pile item: the transcript is their record. The board carries only
+   work handed off: lanes, errands, jobs, hands, deep thinking. */
+const isConversationCard = i =>
+  (i.kind === 'turn' || i.kind === 'ask') && (!i.bin || i.bin === 'talk');
+let boardItems = [];
+let boardSettleTimer = null;
+function settleBoard() {
+  if (document.getElementById('board').classList.contains('detail-open')) {
+    boardSettleTimer = setTimeout(settleBoard, 2000); return;
+  }
+  renderBoard(boardItems);
+}
+
 function renderBoard(items) {
   const el = document.getElementById('board');
+  // Pushes arrive every minute and on every status change; a rebuild must
+  // not snatch an open CANCEL / RUN NEXT menu from under the cursor.
+  const openRow = el.querySelector('.task-menu') && el.querySelector('.task-menu').closest('.task');
+  const openId = openRow ? openRow.dataset.id : null;
   el.classList.remove('detail-open');
-  // Closed conversation turns leave the board the moment they close — the
-  // transcript below is already their record; a DONE card for a spoken
-  // reply is duplication, not status. The board is CARRIED work only.
-  items = (items || []).filter(i => !(i.t1 && i.kind === 'turn'));
+  boardItems = items || [];
+  clearTimeout(boardSettleTimer);
+  const nowS = Date.now() / 1000;
+  // Conversation never reaches the board, open or closed; carried work
+  // settles TASK_SETTLE_S after it closes, then leaves.
+  items = boardItems.filter(i => !isConversationCard(i)
+                                 && !(i.t1 && nowS - i.t1 >= TASK_SETTLE_S));
+  const nextExit = Math.min(...items.filter(i => i.t1).map(i => i.t1 + TASK_SETTLE_S - nowS));
+  if (Number.isFinite(nextExit)) boardSettleTimer = setTimeout(settleBoard, Math.max(0, nextExit) * 1000 + 50);
+  if (!document.body.classList.toggle('tasks-live', items.some(i => !i.t1))
+      && document.body.classList.contains('dock-peek')) document.getElementById('dock-peek').click();
   if (!items.length) { el.style.display = 'none'; el.replaceChildren(); return; }
   el.style.display = 'block';
   const head = document.createElement('div');
@@ -1596,7 +1830,7 @@ function renderBoard(items) {
     const row = document.createElement('div');
     const open = !i.t1;
     row.className = 'task ' + (
-      i.t1 ? (i.status === 'done' || i.status === 'delivered' ? 'ok' : 'dead')
+      i.t1 ? (['done', 'delivered', 'routed'].includes(i.status) ? 'ok' : 'dead')
            : (TASK_LIVE.has(i.status) ? 'live' : 'wait'))
       + (open ? ' open' : '');
     row.dataset.t0 = i.t0;
@@ -1611,7 +1845,7 @@ function renderBoard(items) {
       : (TASK_KIND_GLYPH[i.kind] || '◆');
     const status = document.createElement('span');
     status.className = 't-status';
-    status.textContent = i.status;
+    status.textContent = TASK_STATUS_WORDS[i.status] || i.status;
     const age = document.createElement('span');
     age.className = 't-age';
     age.textContent = taskAge((i.t1 || Date.now() / 1000) - i.t0);
@@ -1631,7 +1865,6 @@ function renderBoard(items) {
     label.className = 't-label';
     label.textContent = i.label;
     row.append(top, label);
-    if (open) row.appendChild(stageBar(i.kind, i.status, false));
     const hasReceipt = i.resource && i.resource.schema === 'vera.resource-vitals/v1';
     if (hasReceipt || open) {
       row.tabIndex = 0;
@@ -1652,6 +1885,11 @@ function renderBoard(items) {
     rows.push(row);
   }
   el.replaceChildren(...rows);
+  if (openId) {
+    const again = items.find(i => String(i.id) === openId);
+    const row = el.querySelector(`.task[data-id="${CSS.escape(openId)}"]`);
+    if (again && row && row.tabIndex === 0) toggleTaskMenu(row, again);
+  }
 }
 
 function dismissTask(row, item) {
@@ -1713,10 +1951,52 @@ function toggleTaskMenu(row, item) {
   if (board) board.classList.add('detail-open');
 }
 
+// Helpers' browser windows (hud.py "browse" frames). Observer plus two verbs:
+// bring a window to the front, or close one she left for him.
+const browseTiles = new Map();
+function renderBrowse(v) {
+  const rail = document.getElementById('browse-rail');
+  if (!rail || !v || v.agent == null) return;
+  let tile = browseTiles.get(v.agent);
+  if (v.state === 'closed') {
+    if (tile) { tile.remove(); browseTiles.delete(v.agent); }
+    return;
+  }
+  if (!tile) {
+    tile = document.createElement('div');
+    tile.className = 'bw';
+    tile.innerHTML = '<span class="scan"></span><span class="x" title="Close this window">×</span>' +
+      '<img class="shot" alt=""><div class="meta"></div><div class="host"></div><div class="what"></div>';
+    const id = v.agent;
+    tile.onclick = (ev) => {
+      sendTaskAction(ev.target.classList.contains('x') ? 'browse_dismiss' : 'browse_popout', id);
+    };
+    rail.appendChild(tile);
+    browseTiles.set(v.agent, tile);
+  }
+  const needs = v.state === 'needs_you';
+  tile.classList.toggle('needs', needs);
+  if (v.img) tile.querySelector('.shot').src = v.img;
+  const meta = tile.querySelector('.meta');
+  const b = document.createElement('b');
+  b.textContent = needs ? 'Needs you' : 'Helper';
+  meta.replaceChildren(b, document.createTextNode(v.proxied ? ' · proxy' : ''));
+  // The site in full, never cut: he should always know whose page this is.
+  tile.querySelector('.host').textContent = v.host || 'opening…';
+  tile.querySelector('.what').textContent = needs && v.reason ? v.reason : (v.title || v.label || '');
+  tile.title = needs ? 'Open this window and finish it yourself' : 'Open a copy of this page to watch or take over';
+}
+
 function sendTaskAction(kind, id) {
   if (!ws || ws.readyState !== WebSocket.OPEN) return;
   try { ws.send(JSON.stringify({ t: kind, id: id })); } catch {}
 }
+
+document.getElementById('dock-peek').onclick = (ev) => {
+  const on = document.body.classList.toggle('dock-peek');
+  ev.currentTarget.setAttribute('aria-expanded', String(on));
+  ev.currentTarget.textContent = (on ? '▾ ' : '▸ ') + 'Recent work · Current moment';
+};
 
 /* open cards keep counting without rebuilding (rebuilds restart the sweep) */
 setInterval(() => {
@@ -1724,11 +2004,255 @@ setInterval(() => {
     const t0 = parseFloat(row.closest('.task').dataset.t0);
     if (t0) row.textContent = taskAge(Date.now() / 1000 - t0);
   }
+  for (const el of document.querySelectorAll('.sat-age[data-t0]')) {
+    el.textContent = taskAge(Date.now() / 1000 - parseFloat(el.dataset.t0));
+  }
 }, 1000);
 
+/* ------------------------------------------------------------ swarm view
+   Built from the same task snapshots as the board — nothing new is needed
+   from main.py for it to work today. A routed pile is recognised by its
+   parent closing "routed" and its items opening in the same instant;
+   lanes that arrive alone are background work. Optional fields, honoured
+   when main.py sends them (proposals/hud-swarm-events.md) and ignored
+   when it does not: card.parent (exact pile link), card.bin (sorter bin),
+   card.role (a worker's job, e.g. "research"), card.tier or card.model (the
+   AI level the sorter chose for it), card.tool (the tool a live
+   turn is inside). */
+const SWARM_LINGER_S = 6;      // the finished constellation holds, then folds in
+const SWARM_ROLE = { job: 'WORKER', deep: 'DEEP WORKER', hands: 'VERA · HANDS', talk: 'VERA' };
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const swarmEls = new Map();    // card id -> { g, path, sat }
+let swarmTimer = null;
+let swarmLast = [];
+
+function swarmStage(c) {
+  if (c.status === 'report ready') return 'back';
+  if (c.t1) return (c.status === 'done' || c.status === 'delivered') ? 'ok' : 'dead';
+  return TASK_LIVE.has(c.status) ? 'run' : 'wait';
+}
+
+function swarmRole(c) {
+  if (c.role) return String(c.role).toUpperCase().slice(0, 20);
+  if (c.bin && SWARM_ROLE[c.bin]) return SWARM_ROLE[c.bin];
+  return c.kind === 'lane' ? 'WORKER' : 'VERA';
+}
+
+function swarmGroups(items) {
+  const byId = new Map(items.map(c => [c.id, c]));
+  const routed = items.filter(c => c.status === 'routed' && c.t1);
+  const groups = new Map();
+  for (const c of items) {
+    if (c.status === 'routed' || isConversationCard(c)) continue;
+    let head = null;
+    if (c.parent != null && byId.has(c.parent)) head = byId.get(c.parent);
+    else if (c.kind !== 'turn') {
+      // _route_sorted_turn closes the parent "routed" and opens its items
+      // in one synchronous stretch: same instant, later ids.
+      head = routed.filter(r => r.id < c.id && c.t0 >= r.t1 - 0.5 && c.t0 - r.t1 < 2).pop() || null;
+    }
+    if (!head && c.kind !== 'lane') continue;
+    const key = head ? 'p' + head.id : 'bg';
+    if (!groups.has(key)) groups.set(key, { key, head, members: [] });
+    groups.get(key).members.push(c);
+  }
+  // A swarm is several hands at once, or any worker; one queued question
+  // that she answers herself is just conversation.
+  return [...groups.values()].filter(g =>
+    g.members.length > 1 || g.members.some(m => m.kind === 'lane'));
+}
+
+function swarmGeom() {
+  const w = innerWidth, h = innerHeight;
+  return { cx: w / 2, cy: h * 0.44, R: Math.min(w, h) * 0.21 };   // the face's own numbers
+}
+
+function renderSwarm(items) {
+  swarmLast = items || [];
+  clearTimeout(swarmTimer);
+  const nowS = Date.now() / 1000;
+  const root = document.getElementById('swarm');
+  const groups = swarmGroups(swarmLast).filter(g => {
+    if (g.members.some(m => !m.t1)) return true;
+    const lastClose = Math.max(...g.members.map(m => m.t1));
+    return nowS - lastClose < SWARM_LINGER_S;
+  });
+  const show = groups.length > 0;
+  if (!show) {
+    if (document.body.classList.contains('swarm-on') && !root.classList.contains('folding')) {
+      // fold: every satellite retracts into her core, then the view leaves
+      root.classList.add('folding');
+      const { cx, cy } = swarmGeom();
+      for (const e of swarmEls.values()) e.g.style.transform = `translate(${cx}px, ${cy}px) scale(0.2)`;
+      swarmTimer = setTimeout(() => {
+        root.classList.remove('folding', 'gathering');
+        document.body.classList.remove('swarm-on');
+        for (const e of swarmEls.values()) { e.g.remove(); e.path.remove(); e.sat.remove(); }
+        swarmEls.clear();
+        renderFlow(swarmLast, []);
+      }, 950);
+      return;
+    }
+    if (!root.classList.contains('folding')) renderFlow(swarmLast, []);
+    return;
+  }
+  root.classList.remove('folding');
+  document.body.classList.add('swarm-on');
+  const members = groups.flatMap(g => g.members).sort((a, b) => a.id - b.id);
+  const shown = members.slice(0, innerHeight < 800 ? 4 : 6);   // the rest count as +N MORE
+  const { cx, cy, R } = swarmGeom();
+  const svg = document.getElementById('swarm-svg');
+  svg.setAttribute('viewBox', `0 0 ${innerWidth} ${innerHeight}`);
+  const gather = svg.querySelector('.gather');
+  gather.setAttribute('cx', cx); gather.setAttribute('cy', cy); gather.setAttribute('r', R * 1.2);
+  const n = shown.length;
+  const step = n > 1 ? Math.min(26, 90 / (n - 1)) : 0;   // never past ±45°: clear of the flow line and status
+  const orbit = R * 1.5;   // clear of her rings and the voice ripple
+  // briefing cards own the top-right corner: callouts narrow beside them, never under
+  const cardsEl = document.getElementById('cards');
+  const rightEdge = cardsEl.children.length ? cardsEl.getBoundingClientRect().left : innerWidth - 26;
+  const seen = new Set();
+  shown.forEach((c, i) => {
+    seen.add(c.id);
+    const ang = ((i - (n - 1) / 2) * step) * Math.PI / 180;
+    const x = cx + Math.cos(ang) * orbit, y = cy + Math.sin(ang) * orbit;
+    const x0 = cx + Math.cos(ang) * R * 1.02, y0 = cy + Math.sin(ang) * R * 1.02;   // orbit her, never wire her
+    const st = swarmStage(c);
+    let e = swarmEls.get(c.id);
+    if (!e) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.innerHTML = '<circle class="halo" r="9"></circle><circle class="spin" r="13"></circle>'
+                  + '<circle class="pip" r="3.4"></circle>';
+      g.style.transform = `translate(${cx}px, ${cy}px) scale(0.2)`;   // born in her core
+      svg.append(path, g);
+      const sat = document.createElement('div');
+      sat.innerHTML = '<div class="sat-role"><span class="sat-name"></span><span class="sat-age"></span></div>'
+                    + '<div class="sat-label"></div><div class="sat-stage"></div>';
+      root.appendChild(sat);
+      e = { g, path, sat };
+      swarmEls.set(c.id, e);
+      g.getBoundingClientRect();   // commit the birth position so the launch animates
+    }
+    e.g.setAttribute('class', 'node st-' + st);
+    e.g.style.transform = `translate(${x}px, ${y}px)`;
+    // a slight bow, so the tethers read as reaching out rather than spokes
+    const mx = (x0 + x) / 2 - Math.sin(ang) * R * 0.12, my = (y0 + y) / 2 + Math.cos(ang) * R * 0.04;
+    e.path.setAttribute('d', `M${x0},${y0} Q${mx},${my} ${x},${y}`);
+    e.path.setAttribute('class', 'tether st-' + st);
+    e.sat.className = 'sat st-' + st + (c.kind === 'lane' ? '' : ' self') + (n > 4 ? ' tight' : '');
+    e.sat.style.left = (x + 18) + 'px';
+    e.sat.style.width = Math.max(130, Math.min(240, rightEdge - 14 - (x + 18))) + 'px';
+    e.sat.style.top = y + 'px';
+    const role = swarmRole(c);
+    // the sorter's call made visible: who took it, and at what AI level
+    const tier = c.tier || c.model;
+    e.sat.querySelector('.sat-name').textContent = (c.kind === 'lane' ? '◈ ' : '◆ ') + role
+      + (tier ? ' · ' + String(tier).toUpperCase().replace('CLAUDE-', '').slice(0, 14) : '');
+    const age = e.sat.querySelector('.sat-age');
+    if (c.t1) { delete age.dataset.t0; age.textContent = taskAge(c.t1 - c.t0); }
+    else { age.dataset.t0 = c.t0; age.textContent = taskAge(nowS - c.t0); }
+    e.sat.querySelector('.sat-label').textContent = c.label || '';
+    e.sat.querySelector('.sat-stage').textContent =   // the rail's own words, so both agree
+      (TASK_STATUS_WORDS[c.status] || c.status)
+      + (c.tool && !c.t1 ? ' · ' + String(c.tool).slice(0, 24) : '');
+    e.sat.title = c.label || '';
+  });
+  for (const [id, e] of swarmEls) {
+    if (seen.has(id)) continue;
+    e.g.remove(); e.path.remove(); e.sat.remove(); swarmEls.delete(id);
+  }
+  const phase = flowPhase(members);
+  root.classList.toggle('gathering', phase === 3);
+  renderFlow(swarmLast, groups, phase, members.length - shown.length);
+  // re-check when the oldest finished group's linger runs out
+  const ends = groups.filter(g => g.members.every(m => m.t1))
+    .map(g => Math.max(...g.members.map(m => m.t1)) + SWARM_LINGER_S - nowS);
+  if (ends.length) swarmTimer = setTimeout(() => renderSwarm(swarmLast), Math.max(0, Math.min(...ends)) * 1000 + 50);
+}
+
+/* 0 heard · 1 split · 2 working · 3 bringing it together · 4 told you */
+function flowPhase(members) {
+  const st = members.map(swarmStage);
+  if (st.every(s => s === 'ok' || s === 'dead')) return 4;
+  if (st.some(s => s === 'run' || s === 'wait')) return 2;
+  return 3;
+}
+
+function renderFlow(items, groups, phase, hidden) {
+  const el = document.getElementById('flow');
+  const { cy, R } = swarmGeom();
+  el.style.top = (cy - R * 1.4) + 'px';
+  const cardsEl = document.getElementById('cards');   // never run under a briefing card
+  if (cardsEl.children.length) el.style.maxWidth = Math.max(240, 2 * (cardsEl.getBoundingClientRect().left - innerWidth / 2) - 24) + 'px';
+  else el.style.maxWidth = '';
+  const kids = [];
+  if (groups.length) {
+    const g = groups[groups.length - 1];            // the newest swarm names the line
+    const members = groups.flatMap(x => x.members);
+    const ask = document.createElement('div');
+    ask.className = 'flow-ask';
+    ask.textContent = g.head ? g.head.label
+      : (members.length === 1 ? members[0].label : 'Background work');
+    const finished = members.filter(m => ['ok', 'dead', 'back'].includes(swarmStage(m))).length;
+    const snags = members.filter(m => swarmStage(m) === 'dead').length;
+    const workers = members.filter(m => m.kind === 'lane').length;
+    const steps = [
+      'HEARD',
+      // the sorter's decision: how many went out to workers, how many she kept
+      (workers ? `SORTED · ${workers} OUT` : 'SORTED')
+        + (g.head && g.members.length > workers ? ` · ${g.members.length - workers} HERS` : ''),
+      `WORKING ${finished}/${members.length}` + (hidden ? ` · +${hidden} MORE` : ''),
+      'BRINGING IT TOGETHER',
+      phase === 4 && snags ? `DONE · ${snags} SNAGGED` : 'TOLD YOU',
+    ];
+    const row = document.createElement('div');
+    row.className = 'flow-steps';
+    steps.forEach((s, i) => {
+      if (i) {
+        const sep = document.createElement('span');
+        sep.className = 'flow-sep' + (i <= phase ? ' done' : '');
+        row.appendChild(sep);
+      }
+      const span = document.createElement('span');
+      span.className = 'flow-step' + (i < phase ? ' done' : i === phase
+        ? ' now' + (i === 3 ? ' gather' : i === 4 ? (snags ? ' snag' : ' final') : '') : '');
+      span.textContent = s;
+      row.appendChild(span);
+    });
+    kids.push(ask, row);
+  } else {
+    // A plain turn: say who is handling it — her, and her hands when a
+    // tool is in play — and nothing else.
+    const live = (items || []).filter(c => !c.t1 && (c.kind === 'turn' || c.kind === 'ask')
+      && (c.status === 'thinking' || c.status === 'answering')).pop();
+    if (live) {
+      const line = document.createElement('div');
+      line.className = 'flow-agent';
+      const who = document.createElement('b');
+      who.textContent = '◆ VERA';
+      line.append(who, document.createTextNode(
+        live.tool ? ` › ${String(live.tool).slice(0, 24)}` : ''));
+      kids.push(line);
+    }
+  }
+  el.replaceChildren(...kids);
+  el.classList.toggle('on', kids.length > 0);
+}
+
+addEventListener('resize', () => { if (swarmEls.size) renderSwarm(swarmLast); });
+
+// A page whose run has ended can never reconnect (every start mints a new
+// secret). After a few refusals say so in plain words instead of an
+// endless LINK DOWN.
+let linkFails = 0;
 function connect() {
-  ws = new WebSocket(`ws://127.0.0.1:${port}`);
+  ws = new WebSocket(`ws://127.0.0.1:${port}/?t=${encodeURIComponent(hudToken)}`);
   ws.onopen = () => {
+    linkFails = 0;
+    // Helper windows replay from the server: a window that closed while the
+    // face was away must not linger as a dead tile.
+    browseTiles.forEach(t => t.remove()); browseTiles.clear();
     // The server replays state + cards + recent transcript on connect; start
     // clean so a reconnect doesn't duplicate what's already on screen.
     // INPUT AUTHORITY NEVER SURVIVES A CONNECTION (Codex AMEND r3): a page
@@ -1740,6 +2264,7 @@ function connect() {
     window.VERA_TRANSCRIPT_RESET();
     document.getElementById('cards').replaceChildren();
     renderBoard([]);
+    try { renderSwarm([]); } catch {}
     renderReminders([]);
     // Input surfaces are unknown until THIS server's capabilities receipt.
     connectedAt = Date.now();
@@ -1768,7 +2293,14 @@ function connect() {
       }
       const btn = document.createElement('button');
       btn.textContent = 'GOT IT';
-      btn.onclick = () => div.remove();
+      btn.onclick = () => {
+        div.remove();
+        // Tell the face's server too, or the next reconnect replays it.
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          try { ws.send(JSON.stringify(c.id ? { t: 'card_dismiss', id: String(c.id) }
+            : { t: 'card_dismiss', title: c.title || '', lines: c.lines || [] })); } catch {}
+        }
+      };
       div.append(h, ul, btn);
       const cardsEl = document.getElementById('cards');
       cardsEl.appendChild(div);
@@ -1784,9 +2316,30 @@ function connect() {
       const t = u.total || {}, l = u.last || {};
       document.getElementById('tokens-line').textContent =
         `TURN ${k(l.input_tokens || 0)}→${k(l.output_tokens || 0)} · Σ ${k((t.input_tokens || 0) + (t.output_tokens || 0))} TOK · ${t.turns || 0} TURNS`;
+      // Pay-per-use keys: a rough weekly figure (conversation only; the provider's bill
+      // is the truth). Product, not diagnosis: the person paying sees it without ?diag.
+      // On OpenRouter the figure is the key's own (every organ) and may carry what's left.
+      const week = Number(t.week_usd), left = t.credit_left;
+      const dollars = v => '$' + (v < 9.995 ? v.toFixed(2) : Math.round(v));
+      const spend = document.getElementById('spend-line');
+      const keyScope = t.spend_scope === 'key';
+      spend.hidden = !(week > 0 || (keyScope && typeof left === 'number'));
+      spend.textContent = spend.hidden ? '' : (keyScope ? `OPENROUTER ≈ ${dollars(week || 0)} THIS WEEK` +
+        (typeof left === 'number' ? ` · ${dollars(Math.max(0, left))} LEFT ON KEY` : '') :
+        `CHAT ONLY ≈ ${dollars(week)} THIS WEEK`);
+      // Low on the key's limit: amber, no voice (her spoken credit line covers the empty case).
+      spend.classList.toggle('low', keyScope && typeof left === 'number' && left < 2);
       renderReactorVitals(u);
     }
-    else if (m.t === 'tasks') renderBoard(m.v);
+    else if (m.t === 'browse') {
+      try { renderBrowse(m.v); } catch (err) { console.warn('browse tiles', err); }
+    }
+    else if (m.t === 'tasks') {
+      renderBoard(m.v);
+      try { renderSwarm(m.v); } catch (err) { console.warn('swarm view', err); }  // never the board's problem
+    }
+    else if (m.t === 'continuity')   // an open commitment keeps its card on the rail
+      document.body.classList.toggle('moment-open', !!(m.v && m.v.schema === 'vera.current-moment/v1'));
     else if (m.t === 'reminders') renderReminders(m.v);
     else if (m.t === 'capabilities') {
       // Input surfaces render ONLY on this server receipt — a composer or
@@ -1795,6 +2348,7 @@ function connect() {
       document.getElementById('dock-type').classList.toggle('on', !!caps.typed);
       document.getElementById('dock-drop-note').classList.toggle('on', !!caps.files);
       setFileHandoffAvailable(!!caps.files);
+      renderInputReadiness();   // the lamp's typed hint depends on caps
     }
     else if (m.t === 'file_received')
       hudFlash(('SAVED — TELL HER WHAT TO DO NEXT: ' + (m.name || 'your file')).toUpperCase());
@@ -1803,6 +2357,11 @@ function connect() {
     else if (m.t === 'artifact_gone')
       hudFlash('THAT FILE HAS CHANGED OR MOVED — LIST REFRESHES SHORTLY');
     else if (m.t === 'stopped') showStopped();  // THE BRAKE landed
+    else if (m.t === 'brain') {
+      const v = (m.v && typeof m.v === 'object') ? m.v : {};
+      brainState = { ok: v.ok === true, kind: (v.kind === 'slow' ? 'slow' : 'down') };
+      renderBrainStatus();
+    }
     else if (m.t === 'ears') {
       // Legacy stack receipt only. It never proves capture or wake readiness.
       earsPresent = (m.v === true);
@@ -1867,10 +2426,19 @@ function connect() {
     setFileHandoffAvailable(false);
     document.getElementById('dock-drop-note').classList.remove('on');
     earsPresent = null;
+    brainState = null;
     earsPhrase = null;
     resetInputReadiness();
     setMode('offline');
-    setTimeout(connect, 1500);
+    linkFails++;
+    if (linkFails >= 4 && !DEMO) {
+      document.getElementById('mic-lamp').textContent =
+        "VERA ISN'T REACHABLE FROM THIS WINDOW — OPEN HER FROM THE START MENU, THEN CLOSE THIS ONE";
+      // She is gone: a row still ticking WORKING with a dead CANCEL is a
+      // lie. Reconnecting replays whatever really still runs (HUD audit).
+      if (linkFails === 4) { try { renderBoard([]); renderSwarm([]); } catch {} }
+    }
+    setTimeout(connect, linkFails >= 4 ? 5000 : 1500);
   };
   ws.onerror = () => { try { ws.close(); } catch {} };
 }
@@ -1920,23 +2488,6 @@ function runDemo() {
   document.getElementById('link-label').textContent = 'DEMO MODE';
   document.getElementById('model-badge').textContent =
     window.DEMO_API ? '◆ SANDBOXED' : '◆ REHEARSAL';  // don't clobber the live indicator
-  let totalIn = 41200, totalOut = 6800, turns = 12;
-  const usage = (i, o) => {
-    totalIn += i; totalOut += o; turns++;
-    const k = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K' : String(n | 0);
-    document.getElementById('tokens-line').textContent =
-      `TURN ${k(i)}→${k(o)} · Σ ${k(totalIn + totalOut)} TOK · ${turns} TURNS`;
-  };
-  const card = (title, lines) => {
-    const div = document.createElement('div'); div.className = 'card';
-    const h = document.createElement('h3'); h.textContent = title;
-    const ul = document.createElement('ul');
-    for (const l of lines) { const li = document.createElement('li'); li.textContent = l; ul.appendChild(li); }
-    const btn = document.createElement('button'); btn.textContent = 'GOT IT'; btn.onclick = () => div.remove();
-    div.append(h, ul, btn);
-    const el = document.getElementById('cards'); el.appendChild(div);
-    while (el.children.length > 3) el.firstChild.remove();
-  };
   // A spoken step resolves when the LINE FINISHES (plus a reading-pace floor
   // when muted) — the reel can never talk over itself, whatever the audio length.
   const say = l => new Promise(res => {
@@ -1951,20 +2502,20 @@ function runDemo() {
   const steps = [
     [1200, () => { setMode('idle'); document.getElementById('cards').replaceChildren(); window.VERA_HUB && window.VERA_HUB.reset(); }],
     [1800, () => { setMode('listening'); targetLevel = 0.5; }],
-    [1400, () => { addLine('user', 'Hey Vera, what’s on the docket today?'); setMode('thinking'); }],
-    [500, async () => { await say('Three items: the client proposal, a suspiciously empty calendar, and your ongoing refusal to take lunch.'); usage(2100, 340); }],
+    // The public reel shows what the site promises: she remembers, she
+    // guards, she plans. (The PC never runs this; it is demo-only.)
+    [1400, () => { addLine('user', 'Hey Vera, what’s on today?'); setMode('thinking'); }],
+    [500, async () => { window.VERA_HUB && window.VERA_HUB.show('memory'); await say('Two things. The proposal’s due at five, and you promised your sister a call tonight. I’ve kept that one for you.'); }],
     [900, () => { setMode('listening'); targetLevel = 0.45; }],
-    [1600, () => { addLine('user', 'Research CRM options for a small consultancy.'); setMode('thinking'); }],
-    [600, async () => { const p = say('On the wires now — the short answer: three contenders, one clear value pick. Card’s on your display.'); card('CRM SCAN — SMALL CONSULTANCY', ['Option A — free tier, 2-seat cap, best API', 'Option B — $12/mo, native email sync', 'Option C — $29/mo, overkill until 50+ clients', 'Value pick: Option B — migration path to C is clean']); usage(8400, 620); await p; }],
+    [1600, () => { addLine('user', 'I got a text: my package is held for a $1.99 fee. Is that real?'); setMode('thinking'); }],
+    [600, async () => { window.VERA_HUB && window.VERA_HUB.show('guardian'); await say('That’s a scam. The rush, the odd link, the tiny fee. Don’t tap it — check the tracking number on the carrier’s own site.'); }],
     [1200, () => { setMode('listening'); targetLevel = 0.4; }],
-    [1800, () => { addLine('user', 'Show me what you can really do.'); setMode('thinking'); }],
-    [500, async () => { await say('Now — allow me to show off. I shall build you a live operations hub from nothing.'); usage(1700, 260); }],
-    [700, async () => { document.getElementById('cards').replaceChildren(); if (window.VERA_HUB) { window.VERA_HUB.show('log'); window.VERA_HUB.show('markets'); } await say('First: a market feed. Live numbers, straight off the wire.'); usage(1100, 180); }],
-    [900, async () => { window.VERA_HUB && window.VERA_HUB.show('scores'); await say('Now the scoreboard — today’s games, as they happen.'); usage(1300, 170); }],
-    [900, async () => { window.VERA_HUB && window.VERA_HUB.show('vitals'); await say('A vitals monitor, because one must look after one’s principal.'); usage(900, 150); }],
-    [1100, async () => { await say('And there it is — a working hub, assembled from scratch while we spoke. Say my name, and I shall build one for you.'); usage(600, 190); }],
+    [1800, () => { addLine('user', 'Help me plan a calm week.'); setMode('thinking'); }],
+    [500, async () => { window.VERA_HUB && window.VERA_HUB.show('plan'); await say('Done. Deadlines Monday and Wednesday, the birthday on Friday — and Thursday evening kept free for you.'); }],
     [1500, () => setMode('idle')],
-    [10000, async () => { window.VERA_HUB && window.VERA_HUB.dissolve(); await say('The stage is yours. Say my name, or simply type — and we shall build something of your own.'); usage(300, 120); }],
+    // The close invites a conversation, so it only plays when replies can
+    // happen; in an outage the status note under the ring says so instead.
+    [4000, async () => { window.VERA_HUB && window.VERA_HUB.dissolve(); if (window.VERA_LINK_OK !== false) await say((window.SpeechRecognition || window.webkitSpeechRecognition) ? 'The stage is yours. Say my name, or just type.' : 'The stage is yours. Tap the mic, or just type.'); }],  // no wake word on iPhone/Firefox
     [800, () => { setMode('idle'); window.VERA_INSTALL && window.VERA_INSTALL.offer(); }],
   ];
   let i = 0;
@@ -1994,7 +2545,18 @@ if (DEMO) {
   document.getElementById('link-label').textContent = 'DEMO MODE';
   document.getElementById('model-badge').textContent =
     window.DEMO_API ? '◆ SANDBOXED' : '◆ REHEARSAL';
-  runDemo();
+  // Never open on the desktop's LINK OFFLINE: a visitor who skips the reel
+  // (a ?try= arrival) would otherwise keep it under the ring.
+  setMode('idle');
+  // The show waits for the gate: a visitor who picks "type instead" sees it
+  // from its first line, not joined halfway. Anything that stops the reel
+  // before it starts (a voice takeover, a ?try= task) keeps it from starting.
+  let reelBlocked = false;
+  window.VERA_REEL_STOP = () => { reelBlocked = true; };
+  window.addEventListener('DOMContentLoaded', () => {  // demo_entry.js loads after this script
+    const go = () => { if (!reelBlocked) runDemo(); };
+    if (window.VERA_ENTRY) window.VERA_ENTRY.onDone(go); else go();
+  });
 } else {
   connect();
 }
@@ -2012,8 +2574,8 @@ window.PANEL_LISTENERS = [];
    before continuity — panels gate affordances on capability truth).
    Moment-toasts (continuity_receipt) are deliberately NOT here: replaying
    an old receipt to a fresh panel would show a stale outcome. */
-window.PANEL_REPLAYABLE = new Set(['ears', 'input_readiness', 'reflection_readiness', 'capabilities',
-  'state', 'usage', 'tasks', 'reminders', 'continuity', 'artifacts']);
+window.PANEL_REPLAYABLE = new Set(['ears', 'brain', 'input_readiness', 'reflection_readiness', 'capabilities',
+  'state', 'usage', 'tasks', 'reminders', 'continuity', 'artifacts', 'layouts']);
 window.PANEL_LAST = {};
 /* Panels stay render-and-listen, with ONE narrow exception: an explicit
    owner click may ask the server to open a Recent-work item by opaque id,

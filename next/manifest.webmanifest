@@ -6,7 +6,7 @@
  "display": "standalone",
  "background_color": "#02060c",
  "theme_color": "#02060c",
- "description": "A real AI steward with a live brain \u2014 talk to her.",
+ "description": "VERA, an AI companion with a warm voice. Talk to her free in your browser.",
  "icons": [
   {
    "src": "icons/icon-192.png",

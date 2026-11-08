@@ -21,7 +21,11 @@
   // phones, tablets and narrow windows. Hidden, not moved: no layout shift.
   const bootCss = document.createElement('style');
   bootCss.textContent =
-    '.boot-on #demo-talk,.boot-on #nav-space,.boot-on #talk-chip{visibility:hidden !important}';
+    '.boot-on #demo-talk,.boot-on #nav-space,.boot-on #talk-chip,.boot-on #wake-chip,' +
+    '.boot-on #c-tl,.boot-on #join-chip{visibility:hidden !important}' +
+    '#vera-link-note{margin-top:10px;font-size:11px;letter-spacing:0.16em;text-transform:uppercase;' +
+    'color:#ffb547;text-align:center}' +
+    '@media (max-width:900px){.boot-tick{white-space:normal !important}}';
   document.head.appendChild(bootCss);
 
   /* ---- the score ---- */
@@ -197,38 +201,78 @@
      panels build one by one while she lands a beat on each), DROP (music
      opens, the question). Every `say` string must byte-match a VOICE_LINES
      entry in build_demo.py — the exact-string law of her baked voice. */
+  // Honest status: the ticker only says LIVE when the brain relay answers.
+  // One bounded probe at load (the demo's own /health), read by the cues at
+  // the moment they print. Unknown by then reads as CONNECTING, never ONLINE.
+  let linkOk = null;
+  try {
+    if (window.DEMO_API && new URLSearchParams(location.search).has('demo')) {
+      const ab = new AbortController();
+      const t = setTimeout(() => ab.abort(), 6000);
+      fetch(window.DEMO_API + '/health', { signal: ab.signal })
+        // ok alone only means the worker is up: replies also need its key.
+        .then(r => r.json()).then(h => { linkOk = !!(h && h.ok && h.key !== false); })
+        .catch(() => { linkOk = false; })
+        .finally(() => { clearTimeout(t); publish(); });
+    } else { linkOk = false; publish(); }
+  } catch { linkOk = false; publish(); }
+  // Everyone else (the reel's closing line, the status note) reads this.
+  // When replies are down the page says so once, quietly, under the ring.
+  function publish() {
+    window.VERA_LINK_OK = linkOk;
+    try { window.dispatchEvent(new CustomEvent('vera-link', { detail: linkOk })); } catch {}
+    if (linkOk !== false) return;
+    const put = () => {
+      const wrap = document.getElementById('status-wrap');
+      if (!wrap || document.getElementById('vera-link-note')) return;
+      const n = document.createElement('div');
+      n.id = 'vera-link-note'; n.setAttribute('role', 'status');
+      n.textContent = 'Live replies are offline right now. Try again soon.';
+      wrap.appendChild(n);
+      // On phones the show's cards cover that note, so the box says it too.
+      const ph = () => { const i = document.getElementById('demo-input');
+        if (i && !i.value) i.placeholder = 'Offline · try again soon'; };
+      ph(); setTimeout(ph, 1500); setTimeout(ph, 6000);
+      // She can't talk today, so the one useful next step is the list.
+      try { if (window.VERA_INSTALL) window.VERA_INSTALL.offer(); } catch {}
+    };
+    document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', put) : put();
+  }
+  const linkCue = (t, extra) => {
+    const c = Object.assign({ t }, extra || {});
+    Object.defineProperty(c, 'line', { enumerable: true, get: () =>
+      linkOk === true ? 'LIVE REPLIES — ONLINE'
+        : linkOk === false ? 'LIVE REPLIES — OFFLINE'
+        : 'LIVE REPLIES — CONNECTING' });
+    Object.defineProperty(c, 'mark', { enumerable: true, get: () =>
+      linkOk === true ? '  ✓' : linkOk === false ? '  ✕' : '' });
+    return c;
+  };
+
   function cues(o) {
     const name = String(o.name || '').trim().toUpperCase();
     const hub = n => () => {
-      if (!window.VERA_HUB) return;
-      window.VERA_HUB.show(n);
-      // Phones dock panels in a horizontal row — follow the build, or the
-      // audience only ever sees the first panel of the show.
-      const dock = document.getElementById('hub-dock');
-      const el = document.getElementById('hub-' + n);
-      if (dock && el && dock.scrollWidth > dock.clientWidth)
-        dock.scrollTo({ left: Math.max(0, el.offsetLeft - 12), behavior: 'smooth' });
+      if (window.VERA_HUB) window.VERA_HUB.show(n);  // it follows the build on phones
     };
     // Two scripts, one machine. FIRST CONTACT owns the honest demo flag and
     // promises nothing personal; the returning cut flexes her memory.
     const boot = o.fresh ? [
-      { t: 550,   line: 'PUBLIC DEMO — SANDBOXED · CAPABILITIES LIMITED' },
-      { t: 1900,  line: 'LIVE SYSTEMS — ONLINE' },
+      { t: 550,   line: 'PUBLIC DEMO · LIMITED' },
+      linkCue(1900),
     ] : [
       { t: 550,   line: name ? 'IDENTITY — ' + name + ' · VERIFIED' : 'IDENTITY — CONFIRMED' },
-      { t: 1700,  line: 'RECONSTRUCTING BRAIN MAP — ' + (o.nodes || 0) + ' NODES ONLINE' },
+      { t: 1700,  line: 'WELCOME BACK' },
       { t: 2850,  line: 'LISTENING SYSTEMS — ONLINE' },
     ];
     return boot.concat([
-      { t: 4000,  phase: 'show', line: 'UPLINK — ATTACHED', act: hub('log') },
-      { t: 5600,  line: 'MARKET FEEDS — STREAMING', act: hub('markets'),
-        say: 'Markets, tracked while you sleep.' },
-      { t: 10200, line: 'SCOREBOARD — SYNCED', act: hub('scores'),
-        say: 'Scores, the moment they change.' },
-      { t: 14800, line: 'BIOMETRICS — NOMINAL', act: hub('vitals'),
-        say: 'Vitals, watched with care.' },
-      { t: 19400, line: 'SIGHT & HEARING — ON REQUEST',
-        say: 'And with your leave — I can see your screen, and hear your world.' },
+      { t: 4600,  phase: 'show', line: 'MEMORY — YOURS, IN PLAIN FILES', act: hub('memory'),
+        say: 'On your PC, I remember what matters to you — and you can read every word.' },
+      { t: 9800,  line: 'SCAM CHECK — READY', act: hub('guardian'),
+        say: 'Show me a dodgy text, and I’ll tell you if it’s a scam.' },
+      { t: 14800, line: 'PLANS — THOUGHT THROUGH', act: hub('plan'),
+        say: 'And when the week gets loud, we’ll plan it calmly, together.' },
+      { t: 19400, line: 'ONE GLANCE — WHEN YOU ASK',
+        say: 'And with your leave, I can glance at your screen or your camera.' },
       { t: 24600, phase: 'drop', line: 'ALL SYSTEMS — YOURS.', big: true },
       { t: 25400, say: 'Let’s get started.' },
       { t: 29800, phase: 'end' },
@@ -393,8 +437,10 @@
     };
 
     let pruned = 0;  // docked ticker keeps only the recent past — count what left
-    function addLine(text, big) {
+    function addLine(text, big, mark) {
+      const done = big ? '' : (mark === undefined ? '  ✓' : mark);
       const p = document.createElement('div');
+      p.className = 'boot-tick';
       p.style.cssText = 'margin:7px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
         (big ? 'color:#eaf6fb;font-size:15px;text-shadow:0 0 16px rgba(63,217,255,0.8)' : '');
       col.appendChild(p);
@@ -404,10 +450,10 @@
       const full = '▸ ' + text;
       let i = 0;
       (function type() {
-        if (skipped) { p.textContent = full + (big ? '' : '  ✓'); return; }
+        if (skipped) { p.textContent = full + done; return; }
         p.textContent = full.slice(0, ++i) + '█';
         if (i < full.length) timers.push(setTimeout(type, 14));
-        else p.textContent = full + (big ? '' : '  ✓');
+        else p.textContent = full + done;
       })();
     }
 
@@ -459,7 +505,7 @@
         }
         if (c.phase === 'drop') { act = 'drop'; if (score) { score.lift(); score.swell(); } }
         if (c.act) c.act();
-        if (c.line) addLine(c.line, c.big);
+        if (c.line) addLine(c.line, c.big, c.mark);
         if (c.say && sayLine) sayLine(c.say);
         if (c.phase === 'end') finish(false);
       };
@@ -475,6 +521,13 @@
         standbyEl.textContent = '▸ MIC CHANNEL — AWAITING PERMISSION';
         col.appendChild(standbyEl);
       }, 450);
+      // The show can always be skipped; say so, dimly, for its whole run.
+      const skipHint = document.createElement('div');
+      skipHint.textContent = matchMedia('(hover: hover)').matches
+        ? 'click or press Esc to skip' : 'tap anywhere to skip';
+      skipHint.style.cssText = 'position:absolute;left:0;right:0;bottom:18px;text-align:center;' +
+        'font-size:11px;letter-spacing:0.24em;text-transform:uppercase;color:rgba(159,195,210,0.6);z-index:2';
+      veil.appendChild(skipHint);
       // FAILSAFE — the chrome ALWAYS comes back. `boot-on` hides #demo-talk
       // (the mic, the text box, the send button) with visibility:hidden, and
       // it is lifted only by the 'end' cue at ~30s. Anything that stops the
@@ -511,11 +564,8 @@
       // the panels (or just resting), and must not kill the show.
       let downAt = null;
       veil.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
-      veil.addEventListener('pointerup', e => {
-        if (skipped || settled || !downAt) return;
-        const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1];
-        downAt = null;
-        if (dx * dx + dy * dy > 144) return;  // moved >12px: a swipe, not a skip
+      const skip = () => {
+        if (skipped || settled) return;
         skipped = true;
         if (standbyEl) { standbyEl.remove(); standbyEl = null; }
         // Complete any line frozen mid-type (its next timer tick is about to
@@ -523,11 +573,23 @@
         // skipping runs no panels and speaks no beats.
         Array.prototype.forEach.call(col.children, (elDiv, i) => {
           const c = TEXTS[i + pruned];
-          if (c) elDiv.textContent = '▸ ' + c.line + (c.big ? '' : '  ✓');
+          if (c) elDiv.textContent = '▸ ' + c.line + (c.big ? '' : (c.mark === undefined ? '  ✓' : c.mark));
         });
-        TEXTS.slice(col.childElementCount + pruned).forEach(c => addLine(c.line, c.big));
+        TEXTS.slice(col.childElementCount + pruned).forEach(c => addLine(c.line, c.big, c.mark));
         finish(true);
+      };
+      veil.addEventListener('pointerup', e => {
+        if (skipped || settled || !downAt) return;
+        const dx = e.clientX - downAt[0], dy = e.clientY - downAt[1];
+        downAt = null;
+        if (dx * dx + dy * dy > 144) return;  // moved >12px: a swipe, not a skip
+        skip();
       });
+      const onKey = e => {
+        if (settled) { document.removeEventListener('keydown', onKey); return; }
+        if (e.key === 'Escape') skip();
+      };
+      document.addEventListener('keydown', onKey);
     });
   }
 
