@@ -1075,6 +1075,8 @@ function addLine(who, text, speaker, id) {
   if (who === 'jarvis') {
     typeQueue.push({ el: body, text });
     pumpTyping();
+  } else if (who === 'user') {
+    body.textContent = text;
   } else {
     renderRich(body, text);
   }
